@@ -317,7 +317,7 @@
         Pilih Kategori Jadual Waktu KP2027
       </h2>
       <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-        Sila pilih jenis kefungsian pendidikan khas sekolah menengah yang ingin disimulasikan. Anda boleh menetapkan kelas, subjek dan bilangan masa secara khusus mengikut setiap <strong>Tingkatan (Tingkatan 1 hingga Tingkatan 3)</strong> bagi Kefungsian Sederhana. Kefungsian Rendah tidak dibahagikan mengikut Tingkatan.
+        Sila pilih jenis kefungsian pendidikan khas sekolah menengah yang ingin disimulasikan. Anda boleh menetapkan kelas, subjek dan bilangan masa secara khusus mengikut setiap <strong>Tingkatan (Tingkatan 1 hingga Tingkatan 5)</strong> bagi Kefungsian Sederhana. Kefungsian Rendah tidak dibahagikan mengikut Tingkatan.
       </p>
     </div>
 
@@ -384,21 +384,21 @@
             KP2027 KEFUNGSIAN SEDERHANA (MENENGAH)
           </h3>
           <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 mt-1">
-            Pendidikan Khas Sekolah Menengah (Tingkatan 1 – 3)
+            Pendidikan Khas Sekolah Menengah (Tingkatan 1 – 5)
           </p>
 
           <p class="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
-            Peruntukan rasmi <strong>48 waktu seminggu</strong> dengan perbezaan automatik antara <strong>Tingkatan 1</strong> (<em>Pengurusan Diri: 4, KAV: 24</em>) dan <strong>Tingkatan 2 – 3</strong> (<em>KVS: 28</em>) serta jadual bermula 7.00 pagi.
+            Peruntukan rasmi <strong>48 waktu seminggu</strong> dengan perbezaan automatik antara <strong>Tingkatan 1</strong> (<em>Pengurusan Diri: 4, KAV: 24</em>) dan <strong>Tingkatan 2 – 5</strong> (<em>KVS: 28</em>) serta jadual bermula 7.00 pagi.
           </p>
 
           <ul class="mt-4 space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-4">
             <li class="flex items-center gap-2">
               <i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-600 shrink-0"></i>
-              <span>Tetapan berasingan bagi Tingkatan 1, 2 & 3 (subjek & masa berbeza)</span>
+              <span>Tetapan berasingan bagi Tingkatan 1, 2, 3, 4 & 5 (subjek & masa berbeza)</span>
             </li>
             <li class="flex items-center gap-2">
               <i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-600 shrink-0"></i>
-              <span>Sokongan slot 15 minit (0.5 waktu) & pengesanan pertindihan guru serentak</span>
+              <span>Slot 30 minit setiap hari (7.00 pagi – 1.30 petang) & pengesanan pertindihan guru serentak</span>
             </li>
           </ul>
         </div>
@@ -1454,25 +1454,28 @@
           '11.00 - 11.30', '11.30 - 12.00', '12.00 - 12.30', '12.30 - 1.00',
           '1.00 - 1.30'
         ],
+        // KS: slot 30 minit setiap hari (tiada program 15 minit), 7.00 pagi - 1.30 petang.
+        // Gunakan "Blank" (hitam) untuk menanda tamat jadual bagi hari tertentu.
         tueThuTimes: [
-          '7.00 - 7.15', '7.15 - 7.45', '7.45 - 8.15', '8.15 - 8.45',
-          '8.45 - 9.15', '9.15 - 9.45', '9.45 - 10.15', '10.15 - 10.45',
-          '10.45 - 11.15', '11.15 - 11.45', '11.45 - 12.15', '12.15 - 12.45',
-          '12.45 - 1.15'
+          '7.00 - 7.30', '7.30 - 8.00', '8.00 - 8.30', '8.30 - 9.00',
+          '9.00 - 9.30', '9.30 - 10.00', '10.00 - 10.30', '10.30 - 11.00',
+          '11.00 - 11.30', '11.30 - 12.00', '12.00 - 12.30', '12.30 - 1.00',
+          '1.00 - 1.30'
         ],
         fridayTimes: [
-          '7.00 - 7.15', '7.15 - 7.45', '7.45 - 8.15', '8.15 - 8.45',
-          '8.45 - 9.15', '9.15 - 9.45', '9.45 - 10.15', '10.15 - 10.45',
-          '10.45 - 11.15', '11.15 - 11.45', '', '', ''
+          '7.00 - 7.30', '7.30 - 8.00', '8.00 - 8.30', '8.30 - 9.00',
+          '9.00 - 9.30', '9.30 - 10.00', '10.00 - 10.30', '10.30 - 11.00',
+          '11.00 - 11.30', '11.30 - 12.00', '12.00 - 12.30', '12.30 - 1.00',
+          '1.00 - 1.30'
         ],
         recessCol: 4,
-        blockedTueThuCols: [12],
-        blockedFriCols: [10, 11, 12]
+        blockedTueThuCols: [],
+        blockedFriCols: []
       }
     };
 
     // Kefungsian Rendah: tiada pecahan Tingkatan (satu kumpulan kelas sahaja).
-    // Kefungsian Sederhana: Tingkatan 1 hingga Tingkatan 3 sahaja.
+    // Kefungsian Sederhana: Tingkatan 1 hingga Tingkatan 5.
     const GRADE_LEVELS_BY_STREAM = {
       RENDAH: [
         { id: 'T1', label: 'Kefungsian Rendah', short: 'KR' }
@@ -1480,7 +1483,9 @@
       SEDERHANA: [
         { id: 'T1', label: 'Tingkatan 1', short: 'T1' },
         { id: 'T2', label: 'Tingkatan 2', short: 'T2' },
-        { id: 'T3', label: 'Tingkatan 3', short: 'T3' }
+        { id: 'T3', label: 'Tingkatan 3', short: 'T3' },
+        { id: 'T4', label: 'Tingkatan 4', short: 'T4' },
+        { id: 'T5', label: 'Tingkatan 5', short: 'T5' }
       ]
     };
 
@@ -1795,6 +1800,66 @@
       lastDelta[subjectId] = { delta, id: Date.now() };
     }
 
+    /**
+     * =========================================================================
+     * MASA SEBENAR SLOT & PENEMPATAN (untuk semakan pertindihan KR <-> KS)
+     * KR (Selasa-Jumaat) bermula dengan slot 15 minit, KS semuanya 30 minit,
+     * jadi lajur yang sama TIDAK semestinya masa yang sama. Semakan dibuat
+     * berdasarkan julat jam sebenar.
+     * =========================================================================
+     */
+    const BLANK_SLOT = '__BLANK__'; // petak hitam: tamat jadual bagi hari tersebut
+    function parseClock(t) {
+      const [h, m] = String(t).trim().split('.').map(Number);
+      const hh = h < 7 ? h + 12 : h; // 1.00 - 6.59 = petang
+      return hh * 60 + (m || 0);
+    }
+    function getSlotTimeStr(streamKey, dayKey, col) {
+      const cfg = STREAM_CONFIGS[streamKey] || getActiveStreamConfig();
+      if (dayKey === 'ISNIN') return cfg.mondayTimes[col];
+      if (dayKey === 'JUMAAT') return cfg.fridayTimes[col];
+      return cfg.tueThuTimes[col];
+    }
+    function getSlotInterval(streamKey, cellKey) {
+      const [day, colStr] = cellKey.split('-');
+      const str = getSlotTimeStr(streamKey, day, Number(colStr));
+      if (!str || !str.includes('-')) return null;
+      const [a, b] = str.split('-');
+      return { day, start: parseClock(a), end: parseClock(b), label: `${day} (${str.trim()})` };
+    }
+    function intervalsOverlap(x, y) {
+      return !!(x && y && x.day === y.day && x.start < y.end && y.start < x.end);
+    }
+    function placementId(streamKey, gradeId, classId, cellKey) {
+      return `${streamTag(streamKey)}/${gradeId}/${classId}/${cellKey}`;
+    }
+    // Semua slot yang diajar oleh setiap guru (merentasi KR & KS)
+    function collectTeacherPlacements() {
+      const map = {};
+      ['RENDAH', 'SEDERHANA'].forEach(streamKey => {
+        getGradeLevels(streamKey).forEach(g => {
+          const gData = getGradeData(g.id, streamKey);
+          gData.classes.forEach(cls => {
+            const tt = gData.timetables[cls.id] || {};
+            Object.entries(tt).forEach(([cellKey, subjId]) => {
+              const subj = gData.subjects.find(x => x.id === subjId);
+              if (!subj || subj.isGeneral) return;
+              const teachers = (gData.assignments[cls.id] && gData.assignments[cls.id][subjId]) || [];
+              const iv = getSlotInterval(streamKey, cellKey);
+              teachers.forEach(t => {
+                (map[t] = map[t] || []).push({
+                  pid: placementId(streamKey, g.id, cls.id, cellKey),
+                  streamKey, sTag: streamTag(streamKey), gradeId: g.id, gradeShort: g.short,
+                  classId: cls.id, className: cls.name, subjCode: subj.code, cellKey, iv
+                });
+              });
+            });
+          });
+        });
+      });
+      return map;
+    }
+
     function getSlotTimeLabel(dayKey, colIdx) {
       const cfg = getActiveStreamConfig();
       let timeStr = '';
@@ -1820,43 +1885,36 @@
       const targetTeachers = getAssignedTeachers(targetClassId, subjectId, activeGradeId);
       if (targetTeachers.length === 0) return null;
 
-      for (const streamKey of ['RENDAH', 'SEDERHANA']) {
-        for (const gradeObj of getGradeLevels(streamKey)) {
-          const gData = getGradeData(gradeObj.id, streamKey);
-          for (const otherClass of gData.classes) {
-            if (streamKey === appData.selectedStream && gradeObj.id === activeGradeId && otherClass.id === targetClassId) {
-              continue;
-            }
+      const targetIv = getSlotInterval(appData.selectedStream, cellKey);
+      if (!targetIv) return null;
+      const targetPid = placementId(appData.selectedStream, activeGradeId, targetClassId, cellKey);
+      const placements = collectTeacherPlacements();
 
-            const otherTimetable = gData.timetables[otherClass.id] || {};
-            const otherSubjId = otherTimetable[cellKey];
-            if (!otherSubjId) continue;
-
-            const otherSubj = gData.subjects.find(s => s.id === otherSubjId);
-            if (!otherSubj || otherSubj.isGeneral) continue;
-
-            const otherTeachers = (gData.assignments[otherClass.id] && gData.assignments[otherClass.id][otherSubjId]) || [];
-            const clashedTeachers = targetTeachers.filter(t => otherTeachers.includes(t) && !isGabungAllowed(t, cellKey));
-
-            if (clashedTeachers.length > 0) {
-              return {
-                teachers: clashedTeachers,
-                otherClassName: `${otherClass.name} (${streamTag(streamKey)}${streamHasGrades(streamKey) ? ' ' + gradeObj.short : ''})`,
-                otherSubjectCode: otherSubj.code,
-                otherSubjectName: otherSubj.name,
-                cellKey
-              };
-            }
-          }
+      for (const t of targetTeachers) {
+        for (const pl of (placements[t] || [])) {
+          // Abaikan kelas yang sama dalam aliran & tingkatan yang sama
+          if (pl.streamKey === appData.selectedStream && pl.gradeId === activeGradeId && pl.classId === targetClassId) continue;
+          if (!intervalsOverlap(targetIv, pl.iv)) continue;
+          if (isGabungPairAllowed(t, targetPid, pl.pid)) continue;
+          const clashed = targetTeachers.filter(x => (placements[x] || []).some(o => o.pid === pl.pid) && !isGabungPairAllowed(x, targetPid, pl.pid));
+          const otherSubj = getGradeData(pl.gradeId, pl.streamKey).subjects.find(x => x.code === pl.subjCode);
+          return {
+            teachers: clashed.length ? clashed : [t],
+            otherClassName: `${pl.className} (${pl.sTag}${streamHasGrades(pl.streamKey) ? ' ' + pl.gradeShort : ''})`,
+            otherSubjectCode: pl.subjCode,
+            otherSubjectName: otherSubj ? otherSubj.name : pl.subjCode,
+            otherTimeLabel: pl.iv.label + (pl.streamKey !== appData.selectedStream ? ` [masa ${pl.sTag}]` : ''),
+            cellKey,
+            targetPid,
+            otherPid: pl.pid
+          };
         }
       }
-
       return null;
     }
 
     function showClashBanner(clashInfo, subjectId) {
-      const [dayKey, colStr] = clashInfo.cellKey.split('-');
-      const timeLabel = getSlotTimeLabel(dayKey, Number(colStr));
+      const timeLabel = clashInfo.otherTimeLabel;
       const subj = getSubjectById(subjectId, activeGradeId);
       const teacherNames = clashInfo.teachers.join(' & ');
 
@@ -1880,64 +1938,36 @@
      */
     function auditAllClashes() {
       const clashes = [];
-      // Struktur: teacherSlotUsage[teacherName][cellKey] = [ { streamKey, gradeId, gradeShort, className, subjCode } ]
-      const teacherSlotUsage = {};
-
-      ['RENDAH', 'SEDERHANA'].forEach(streamKey => {
-        const sTag = streamKey === 'RENDAH' ? 'KR' : 'KS';
-        getGradeLevels(streamKey).forEach(g => {
-          const gData = getGradeData(g.id, streamKey);
-          gData.classes.forEach(cls => {
-            const tt = gData.timetables[cls.id] || {};
-            Object.entries(tt).forEach(([cellKey, subjId]) => {
-              const subj = gData.subjects.find(s => s.id === subjId);
-              if (!subj || subj.isGeneral) return;
-              const teachers = (gData.assignments[cls.id] && gData.assignments[cls.id][subjId]) || [];
-              teachers.forEach(tName => {
-                if (!teacherSlotUsage[tName]) teacherSlotUsage[tName] = {};
-                if (!teacherSlotUsage[tName][cellKey]) teacherSlotUsage[tName][cellKey] = [];
-                teacherSlotUsage[tName][cellKey].push({
-                  streamKey,
-                  sTag,
-                  gradeId: g.id,
-                  gradeShort: g.short,
-                  className: cls.name,
-                  subjCode: subj.code
-                });
-              });
-            });
-          });
-        });
-      });
-
       const activeGabung = [];
-      Object.entries(teacherSlotUsage).forEach(([teacherName, slotsMap]) => {
-        Object.entries(slotsMap).forEach(([cellKey, entries]) => {
-          if (entries.length > 1) {
-            const [dayKey, colStr] = cellKey.split('-');
-            const timeLabel = getSlotTimeLabel(dayKey, Number(colStr));
-            const classDescriptions = entries.map(e => `${e.className} [${e.sTag}${e.streamKey === 'RENDAH' ? '' : ' ' + e.gradeShort}] (${e.subjCode})`).join(' dan ');
-            if (isGabungAllowed(teacherName, cellKey)) {
-              activeGabung.push({ key: gabungKey(teacherName, cellKey), teacher: teacherName, timeLabel, classDescriptions });
-              return;
+      const placements = collectTeacherPlacements();
+      const describe = e => `${e.className} [${e.sTag}${e.streamKey === 'RENDAH' ? '' : ' ' + e.gradeShort}] (${e.subjCode}, ${e.iv ? e.iv.label.replace(/^\S+ \(|\)$/g, '') : ''})`;
+
+      Object.entries(placements).forEach(([teacherName, list]) => {
+        for (let i = 0; i < list.length; i++) {
+          for (let j = i + 1; j < list.length; j++) {
+            const a = list[i], b = list[j];
+            if (!intervalsOverlap(a.iv, b.iv)) continue;
+            const dayLabel = a.iv.day;
+            const classDescriptions = `${describe(a)} dan ${describe(b)}`;
+            if (isGabungPairAllowed(teacherName, a.pid, b.pid)) {
+              activeGabung.push({ key: [gabungKey(teacherName, a.pid), gabungKey(teacherName, b.pid)].join(','), teacher: teacherName, timeLabel: dayLabel, classDescriptions });
+              continue;
             }
             clashes.push({
               teacher: teacherName,
-              cellKey,
-              timeLabel,
-              message: `Cikgu ${teacherName} bertindih pada ${timeLabel}: dijadualkan di ${classDescriptions}.`
+              cellKey: a.cellKey,
+              timeLabel: dayLabel,
+              message: `Cikgu ${teacherName} bertindih pada ${dayLabel}: dijadualkan di ${classDescriptions}.`
             });
           }
-        });
+        }
       });
 
-      // Buang kebenaran gabung yang tidak lagi digunakan (hanya tinggal 1 kelas)
+      // Buang kelulusan gabung yang tidak lagi wujud (slot dipadam / dipindah / guru ditukar)
       if (appData.gabung) {
-        Object.keys(appData.gabung).forEach(k => {
-          const sep = k.lastIndexOf('|');
-          const t = k.slice(0, sep), ck = k.slice(sep + 1);
-          if (!(teacherSlotUsage[t] && teacherSlotUsage[t][ck] && teacherSlotUsage[t][ck].length > 1)) delete appData.gabung[k];
-        });
+        const valid = new Set();
+        Object.entries(placements).forEach(([t, list]) => list.forEach(pl => valid.add(gabungKey(t, pl.pid))));
+        Object.keys(appData.gabung).forEach(k => { if (!valid.has(k)) delete appData.gabung[k]; });
       }
       auditAllClashes.lastGabung = activeGabung;
       return clashes;
@@ -2025,27 +2055,32 @@
       if (mode === 'RESET_AND_FILL') {
         targetGrades.forEach(gId => {
           const gData = getGradeData(gId);
+          // Kekalkan petak "Blank" (tamat hari); kosongkan yang lain
+          const keepBlanks = tt => Object.fromEntries(Object.entries(tt || {}).filter(([, v]) => v === BLANK_SLOT));
           if (scope === 'ACTIVE_CLASS' && activeClassId) {
-            gData.timetables[activeClassId] = {};
+            gData.timetables[activeClassId] = keepBlanks(gData.timetables[activeClassId]);
           } else {
             gData.classes.forEach(c => {
-              gData.timetables[c.id] = {};
+              gData.timetables[c.id] = keepBlanks(gData.timetables[c.id]);
             });
           }
         });
       }
 
       // 2. Bina peta jadual guru sedia ada merentasi SEMUA aliran & tingkatan supaya tiada pertindihan
-      const busyTeachersBySlot = {}; // busyTeachersBySlot[cellKey] = Set(teacherNames)
-      const markTeachersBusy = (cellKey, teacherList) => {
-        if (!busyTeachersBySlot[cellKey]) busyTeachersBySlot[cellKey] = new Set();
-        teacherList.forEach(t => busyTeachersBySlot[cellKey].add(t));
+      // Berdasarkan julat jam sebenar, kerana slot KR & KS tidak sama masa
+      const busyIntervals = {}; // busyIntervals[teacher] = [ { day, start, end } ]
+      const activeStream = appData.selectedStream;
+      const markTeachersBusy = (cellKey, teacherList, streamKey = activeStream) => {
+        const iv = getSlotInterval(streamKey, cellKey);
+        if (!iv) return;
+        teacherList.forEach(t => (busyIntervals[t] = busyIntervals[t] || []).push(iv));
       };
       const areTeachersFree = (cellKey, teacherList) => {
         if (!teacherList || teacherList.length === 0) return true;
-        const set = busyTeachersBySlot[cellKey];
-        if (!set) return true;
-        return !teacherList.some(t => set.has(t));
+        const iv = getSlotInterval(activeStream, cellKey);
+        if (!iv) return true;
+        return !teacherList.some(t => (busyIntervals[t] || []).some(b => intervalsOverlap(b, iv)));
       };
 
       ['RENDAH', 'SEDERHANA'].forEach(streamKey => {
@@ -2057,7 +2092,7 @@
               const subj = gData.subjects.find(s => s.id === subjId);
               if (!subj || subj.isGeneral) return;
               const teachers = (gData.assignments[cls.id] && gData.assignments[cls.id][subjId]) || [];
-              markTeachersBusy(cellKey, teachers);
+              markTeachersBusy(cellKey, teachers, streamKey);
             });
           });
         });
@@ -2971,13 +3006,17 @@
       );
     }
 
-    function gabungKey(teacher, cellKey) { return `${teacher}|${cellKey}`; }
-    function isGabungAllowed(teacher, cellKey) {
-      return !!(appData.gabung && appData.gabung[gabungKey(teacher, cellKey)]);
+    // Kelulusan gabung disimpan bagi setiap penempatan: appData.gabung['GURU#KR/T1/kelas/ISNIN-1'] = true
+    // Dua penempatan yang bertindih dibenarkan jika KEDUA-DUANYA ditanda gabung bagi guru itu.
+    function gabungKey(teacher, pid) { return `${teacher}#${pid}`; }
+    function isGabungMarked(teacher, pid) {
+      return !!(appData.gabung && appData.gabung[gabungKey(teacher, pid)]);
+    }
+    function isGabungPairAllowed(teacher, pidA, pidB) {
+      return isGabungMarked(teacher, pidA) && isGabungMarked(teacher, pidB);
     }
     function offerGabungKelas(clash, retry) {
-      const [dayKey, colStr] = clash.cellKey.split('-');
-      const timeLabel = getSlotTimeLabel(dayKey, Number(colStr));
+      const timeLabel = clash.otherTimeLabel;
       const names = clash.teachers.join(' & ');
       openConfirmModal(
         'Guru Bertindih — Gabung Kelas?',
@@ -2985,7 +3024,10 @@
         `Pilih "Gabung Kelas" jika guru ini memang mengajar kedua-dua kelas serentak (kelas digabungkan). Jika tidak, klik Batal dan pilih slot lain.`,
         () => {
           if (!appData.gabung) appData.gabung = {};
-          clash.teachers.forEach(t => { appData.gabung[gabungKey(t, clash.cellKey)] = true; });
+          clash.teachers.forEach(t => {
+            appData.gabung[gabungKey(t, clash.targetPid)] = true;
+            appData.gabung[gabungKey(t, clash.otherPid)] = true;
+          });
           hideClashBanner();
           retry();
           showToast(`Gabung kelas: ${names} mengajar serentak pada ${timeLabel}.`, 'success');
@@ -2993,8 +3035,8 @@
         { confirmText: 'Gabung Kelas', tone: 'violet' }
       );
     }
-    function cancelGabung(key) {
-      if (appData.gabung) delete appData.gabung[key];
+    function cancelGabung(keysCsv) {
+      if (appData.gabung) String(keysCsv).split(',').forEach(k => delete appData.gabung[k]);
       renderStep2();
       showToast('Gabung kelas dibatalkan. Slot ini kini ditanda sebagai pertindihan — sila pindahkan salah satu kelas.', 'warning');
     }
@@ -3556,7 +3598,14 @@
           const subj = assignedSubjId ? getSubjectById(assignedSubjId, activeGradeId) : null;
           const clashIfDropped = previewSubjId ? checkTeacherClash(activeClassId, cellKey, previewSubjId) : null;
 
-          if (subj) {
+          if (assignedSubjId === BLANK_SLOT) {
+            rowHtml += `
+              <div class="p-1.5 border-r last:border-r-0 border-slate-200 bg-white flex items-center justify-center min-h-[76px]">
+                <div data-cell-key="${cellKey}" title="Blank: tamat jadual hari ${dayObj.label}. Klik untuk buang Blank bagi hari ini."
+                  class="timetable-cell blank-slot w-full h-full rounded-xl bg-black border border-black cursor-pointer hover:opacity-85"></div>
+              </div>
+            `;
+          } else if (subj) {
             const pal = getPalette(subj.color);
             const teacherText = formatTeacherLabel(activeClassId, subj.id, activeGradeId);
 
@@ -3577,7 +3626,7 @@
                   <span class="text-[9.5px] font-bold opacity-80 leading-tight mt-0.5 line-clamp-2 break-words">
                     ${teacherText}
                   </span>
-                  ${getAssignedTeachers(activeClassId, subj.id, activeGradeId).some(t => isGabungAllowed(t, cellKey))
+                  ${getAssignedTeachers(activeClassId, subj.id, activeGradeId).some(t => isGabungMarked(t, placementId(appData.selectedStream, activeGradeId, activeClassId, cellKey)))
                     ? `<span title="Gabung kelas: guru mengajar kelas lain serentak" class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-sm"><i data-lucide="link" class="w-2.5 h-2.5"></i></span>`
                     : ''}
                   <span title="Klik untuk padam slot ini" class="opacity-70 group-hover:opacity-100 transition-opacity absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-sm">
@@ -3733,6 +3782,24 @@
         `;
       });
 
+      const blankBrush = activeBrushSubjectId === BLANK_SLOT;
+      html = `
+        <div>
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+            <span>TAMAT HARI</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </h3>
+          <div id="blankSlotTool" draggable="true" title="Klik atau seret ke slot: slot itu hingga akhir hari ditanda hitam (tamat jadual)"
+            class="mp-card relative flex items-center gap-2.5 p-2.5 rounded-xl border cursor-grab ${blankBrush ? 'selected-brush' : 'bg-white border-slate-200 hover:border-slate-300 shadow-2xs'}">
+            <div class="text-slate-400 shrink-0"><i data-lucide="grip-vertical" class="w-4 h-4"></i></div>
+            <div class="w-10 h-7 rounded-lg bg-black border border-black shrink-0"></div>
+            <div class="min-w-0">
+              <div class="font-bold text-xs text-slate-800 leading-snug">Blank (Tamat Jadual)</div>
+              <div class="text-[11px] text-slate-500 leading-snug">Tanda slot hitam hingga akhir hari. Klik petak hitam untuk buang Blank hari itu.</div>
+            </div>
+          </div>
+        </div>
+      ` + html;
       container.innerHTML = html;
       attachSidebarDragEvents();
       updateStep2Footer();
@@ -3841,7 +3908,9 @@
               isninCells.push('REHAT (R)');
             } else {
               const subjId = tt[`ISNIN-${col}`];
-              if (subjId) {
+              if (subjId === BLANK_SLOT) {
+                isninCells.push('BLANK (TAMAT)');
+              } else if (subjId) {
                 const subj = getSubjectById(subjId, g.id);
                 const teacher = formatTeacherLabel(cls.id, subjId, g.id);
                 isninCells.push(`${subj ? subj.code : ''} - ${teacher}`);
@@ -3867,7 +3936,9 @@
                 rowCells.push('TIDAK AKTIF');
               } else {
                 const subjId = tt[`${dayKey}-${col}`];
-                if (subjId) {
+                if (subjId === BLANK_SLOT) {
+                  rowCells.push('BLANK (TAMAT)');
+                } else if (subjId) {
                   const subj = getSubjectById(subjId, g.id);
                   const teacher = formatTeacherLabel(cls.id, subjId, g.id);
                   rowCells.push(`${subj ? subj.code : ''} - ${teacher}`);
@@ -3892,7 +3963,9 @@
               friCells.push('TIDAK AKTIF');
             } else {
               const subjId = tt[`JUMAAT-${col}`];
-              if (subjId) {
+              if (subjId === BLANK_SLOT) {
+                friCells.push('BLANK (TAMAT)');
+              } else if (subjId) {
                 const subj = getSubjectById(subjId, g.id);
                 const teacher = formatTeacherLabel(cls.id, subjId, g.id);
                 friCells.push(`${subj ? subj.code : ''} - ${teacher}`);
@@ -4149,7 +4222,9 @@
                 tds += `<td class="blocked-cell">-</td>`;
               } else {
                 const subjId = tt[`${dayObj.key}-${col}`];
-                if (subjId) {
+                if (subjId === BLANK_SLOT) {
+                  tds += `<td class="blank-cell"></td>`;
+                } else if (subjId) {
                   const subj = getSubjectById(subjId, g.id);
                   const teacher = formatTeacherLabel(cls.id, subjId, g.id);
                   tds += `
@@ -4242,6 +4317,7 @@
             .empty-cell { background: #ffffff; height: 42px; }
             .subj-code { font-size: 10.5px; font-weight: 800; color: #0f172a; line-height: 1.1; }
             .subj-teacher { font-size: 8.5px; font-weight: 600; color: #334155; margin-top: 2px; line-height: 1.1; word-break: break-word; }
+            td.blank-cell { background: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             @media print {
               .print-toolbar { display: none !important; }
               body { padding: 0; }
@@ -4502,12 +4578,17 @@
 
       let pagesHtml = '';
 
-      targetTeachers.forEach((teacherName, pageIdx) => {
-        // PDF guru memaparkan seminggu penuh merentasi KR & KS (jika guru mengajar kedua-dua)
-        const tStreams = getTeacherPdfStreams(teacherName);
-        const cfg = STREAM_CONFIGS[tStreams.includes('SEDERHANA') ? 'SEDERHANA' : 'RENDAH'];
+      // Guru yang mengajar KR & KS mendapat satu halaman bagi setiap aliran,
+      // kerana masa slot KR dan KS berbeza (KR ada slot 15 minit, KS 30 minit).
+      const pageSpecs = [];
+      targetTeachers.forEach(t => {
+        const streams = getTeacherPdfStreams(t);
+        streams.forEach(sk => pageSpecs.push({ teacherName: t, streamKey: sk, multi: streams.length > 1 }));
+      });
+      pageSpecs.forEach(({ teacherName, streamKey: pageStream, multi }, pageIdx) => {
+        const cfg = STREAM_CONFIGS[pageStream];
         const slotCount = cfg.slotCount;
-        const data = buildTeacherScheduleAndAnalysis(teacherName, tStreams, cfg);
+        const data = buildTeacherScheduleAndAnalysis(teacherName, [pageStream], cfg);
 
         // Bina baris hari dengan penggabungan slot berturutan (colspan) apabila subjek & kelas sama seperti dalam templat PDF!
         const renderTeacherDayRow = (dayObj, isLastDay) => {
@@ -4624,11 +4705,11 @@
         ` : '';
 
         pagesHtml += `
-          <div class="teacher-page ${pageIdx < targetTeachers.length - 1 ? 'page-break' : ''}">
+          <div class="teacher-page ${pageIdx < pageSpecs.length - 1 ? 'page-break' : ''}">
             <!-- Top Title Block matching template -->
             <div class="top-title-wrap" style="position:relative;">
               ${schoolLogoTag('position:absolute;left:0;top:0;height:42px;width:auto;max-width:90px;object-fit:contain;')}
-              <div class="main-teacher-title">Guru ${teacherName}</div>
+              <div class="main-teacher-title">Guru ${teacherName}${multi ? ` <span style="font-size:13px;font-weight:700;">(${cfg.shortLabel})</span>` : ''}</div>
               <div class="school-subtitle">${schoolName}${schoolAddr ? ', ' + schoolAddr : ''}</div>
             </div>
 
@@ -4995,6 +5076,16 @@
     }
 
     function attachSidebarDragEvents() {
+      const blankTool = document.getElementById('blankSlotTool');
+      if (blankTool) {
+        blankTool.addEventListener('dragstart', (e) => {
+          dragPayload = { type: 'SIDEBAR', subjectId: BLANK_SLOT };
+          e.dataTransfer.effectAllowed = 'copy';
+          e.dataTransfer.setData('text/plain', JSON.stringify(dragPayload));
+        });
+        blankTool.addEventListener('dragend', () => { dragPayload = null; clearDropHighlights(); });
+        blankTool.addEventListener('click', () => setActiveBrush(BLANK_SLOT));
+      }
       const cards = document.querySelectorAll('[data-sidebar-subject-id]');
       cards.forEach(card => {
         const subjectId = card.getAttribute('data-sidebar-subject-id');
@@ -5113,6 +5204,7 @@
         });
 
         cell.addEventListener('mouseenter', () => {
+          if (isPointerPainting && activeBrushSubjectId === BLANK_SLOT) return; // Blank: satu klik sahaja
           if (isPointerPainting && activeBrushSubjectId) {
             const subj = getSubjectById(activeBrushSubjectId, activeGradeId);
             const weight = getSubjectWeight(subj);
@@ -5142,8 +5234,58 @@
       });
     }
 
+    // Tanda "Blank" dari slot ini hingga akhir hari (tamat jadual hari tersebut)
+    function placeBlankFrom(cellKey) {
+      if (!activeClassId) return false;
+      const cfg = getActiveStreamConfig();
+      const [dayKey, colStr] = cellKey.split('-');
+      const fromCol = Number(colStr);
+      const tt = getClassTimetable(activeClassId, activeGradeId);
+      const keys = [];
+      for (let col = fromCol; col < cfg.slotCount; col++) {
+        if (col === cfg.recessCol) continue;
+        const blocked = dayKey === 'JUMAAT' ? cfg.blockedFriCols.includes(col) : (dayKey !== 'ISNIN' && cfg.blockedTueThuCols.includes(col));
+        if (!blocked) keys.push(`${dayKey}-${col}`);
+      }
+      const apply = () => {
+        keys.forEach(k => { tt[k] = BLANK_SLOT; });
+        hideClashBanner();
+        renderStep2();
+        const iv = getSlotInterval(appData.selectedStream, cellKey);
+        showToast(`Jadual ${dayKey} tamat${iv ? ' sebelum ' + getSlotTimeStr(appData.selectedStream, dayKey, fromCol).split('-')[0].trim() : ''} (Blank ditanda).`, 'info');
+      };
+      const withSubjects = keys.filter(k => tt[k] && tt[k] !== BLANK_SLOT);
+      if (withSubjects.length > 0) {
+        isPointerPainting = false;
+        openConfirmModal(
+          'Tanda Blank Hingga Akhir Hari?',
+          `${withSubjects.length} slot selepas waktu ini pada hari ${dayKey} masih ada mata pelajaran. Slot tersebut akan digantikan dengan Blank (hitam). Teruskan?`,
+          apply
+        );
+        return false;
+      }
+      apply();
+      return true;
+    }
+    // Buang semua Blank bagi hari tersebut (hari kembali penuh hingga slot terakhir)
+    function removeBlankFrom(cellKey) {
+      const [dayKey] = cellKey.split('-');
+      const tt = getClassTimetable(activeClassId, activeGradeId);
+      Object.keys(tt).forEach(k => {
+        if (k.split('-')[0] === dayKey && tt[k] === BLANK_SLOT) delete tt[k];
+      });
+      renderStep2();
+      showToast(`Blank dibuang daripada ${dayKey}. Tanda semula Blank pada slot lain jika perlu.`, 'info');
+    }
+
     function placeSubjectInClassCell(cellKey, subjectId, sourceCellKey = null) {
       if (!activeClassId) return false;
+      if (subjectId === BLANK_SLOT) return placeBlankFrom(cellKey);
+      if (getClassTimetable(activeClassId, activeGradeId)[cellKey] === BLANK_SLOT) {
+        isPointerPainting = false;
+        showToast('Slot ini Blank (tamat jadual hari ini). Klik petak hitam untuk buang Blank dahulu.', 'warning');
+        return false;
+      }
       const subj = getSubjectById(subjectId, activeGradeId);
       if (!subj) return false;
 
@@ -5211,6 +5353,7 @@
       const tt = getClassTimetable(activeClassId, activeGradeId);
       const existingId = tt[cellKey];
       if (!existingId) return;
+      if (existingId === BLANK_SLOT) { removeBlankFrom(cellKey); return; }
 
       const subj = getSubjectById(existingId, activeGradeId);
       delete tt[cellKey];
@@ -5222,7 +5365,7 @@
     }
 
     function setActiveBrush(subjectId) {
-      if (subjectId && activeClassId) {
+      if (subjectId && subjectId !== BLANK_SLOT && activeClassId) {
         const subj = getSubjectById(subjectId, activeGradeId);
         const weight = getSubjectWeight(subj);
         if (getRemainingQuotaForClass(activeClassId, subjectId, activeGradeId) < weight) {
@@ -5235,9 +5378,13 @@
       const nameEl = document.getElementById('activeBrushName');
 
       if (activeBrushSubjectId && activeClassId) {
-        const s = getSubjectById(activeBrushSubjectId, activeGradeId);
-        const rem = getRemainingQuotaForClass(activeClassId, s.id, activeGradeId);
-        nameEl.textContent = `${s.code} (baki ${formatPeriodNum(rem)})`;
+        if (activeBrushSubjectId === BLANK_SLOT) {
+          nameEl.textContent = 'BLANK — klik slot untuk tamatkan hari';
+        } else {
+          const s = getSubjectById(activeBrushSubjectId, activeGradeId);
+          const rem = getRemainingQuotaForClass(activeClassId, s.id, activeGradeId);
+          nameEl.textContent = `${s.code} (baki ${formatPeriodNum(rem)})`;
+        }
         banner.classList.remove('hidden');
         banner.classList.add('inline-flex');
       } else {
