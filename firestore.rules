@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Peraturan keselamatan Firestore untuk Jadual KP2027 Pendidikan Khas.
+// Tampal kandungan ini di: Firebase Console -> Firestore Database -> Rules -> Publish.
+//
+// Hanya akaun Google dalam senarai di bawah boleh melihat dan mengubah jadual.
+// Tambah / buang e-mel guru di sini (huruf kecil), kemudian klik Publish semula.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAllowedUser() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'pentadbir@contoh.edu.my',
+          'guru1@contoh.edu.my'
+        ];
+    }
+
+    match /jadual/{docId} {
+      allow read, write: if isAllowedUser();
+    }
+
+    // Semua lokasi lain ditutup
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
