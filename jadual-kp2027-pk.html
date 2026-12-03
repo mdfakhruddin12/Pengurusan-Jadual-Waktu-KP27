@@ -1850,7 +1850,7 @@
                 (map[t] = map[t] || []).push({
                   pid: placementId(streamKey, g.id, cls.id, cellKey),
                   streamKey, sTag: streamTag(streamKey), gradeId: g.id, gradeShort: g.short,
-                  classId: cls.id, className: cls.name, subjCode: subj.code, cellKey, iv
+                  classId: cls.id, className: cls.name, subjId: subj.id, subjCode: subj.code, cellKey, iv
                 });
               });
             });
@@ -1878,22 +1878,255 @@
      * REAL-TIME TEACHER CLASH DETECTION ENGINE (ACROSS ALL GRADES & STREAMS)
      * =========================================================================
      */
-    function checkTeacherClash(targetClassId, cellKey, subjectId) {
+    /**
+     * =========================================================================
+     * GABUNG KELAS IKUT SUBJEK (kumpulan tetap, dalam aliran yang sama)
+     * appData.gabungGroups[ALIRAN] = [ { id, code, members: [ {gradeId, classId, subjectId} ] } ]
+     * Ahli kumpulan diletak / dipindah / dibuang serentak pada slot yang sama
+     * dan tidak dikira bertindih sesama sendiri.
+     * =========================================================================
+     */
+    function getGabungGroups(streamKey = appData.selectedStream) {
+      if (!appData.gabungGroups) appData.gabungGroups = {};
+      if (!appData.gabungGroups[streamKey]) appData.gabungGroups[streamKey] = [];
+      return appData.gabungGroups[streamKey];
+    }
+    function findGabungGroup(streamKey, gradeId, classId, subjectId) {
+      const list = (appData.gabungGroups && appData.gabungGroups[streamKey]) || [];
+      return list.find(g => g.members.some(m => m.gradeId === gradeId && m.classId === classId && m.subjectId === subjectId)) || null;
+    }
+    function gabungMemberLabel(streamKey, m) {
+      const cls = getGradeData(m.gradeId, streamKey).classes.find(c => c.id === m.classId);
+      return cls ? cls.name + (streamHasGrades(streamKey) ? ` (${m.gradeId})` : '') : '?';
+    }
+    function cleanGabungGroups() {
+      if (!appData.gabungGroups) return;
+      Object.keys(appData.gabungGroups).forEach(sk => {
+        appData.gabungGroups[sk] = (appData.gabungGroups[sk] || []).map(g => ({
+          ...g,
+          members: g.members.filter(m => {
+            const gd = getGradeData(m.gradeId, sk);
+            return gd.classes.some(c => c.id === m.classId) && gd.subjects.some(x => x.id === m.subjectId);
+          })
+        })).filter(g => g.members.length >= 2);
+      });
+    }
+    function sameGroupPair(a, b) {
+      if (a.streamKey !== b.streamKey || a.cellKey !== b.cellKey) return false;
+      const g = findGabungGroup(a.streamKey, a.gradeId, a.classId, a.subjId);
+      return !!g && g.members.some(m => m.gradeId === b.gradeId && m.classId === b.classId && m.subjectId === b.subjId);
+    }
+    function gabungCandidates(gradeId, classId, subjectId) {
+      const sk = appData.selectedStream;
+      const src = getGradeData(gradeId, sk).subjects.find(x => x.id === subjectId);
+      const srcTeachers = getAssignedTeachers(classId, subjectId, gradeId);
+      const current = findGabungGroup(sk, gradeId, classId, subjectId);
+      const list = [];
+      getGradeLevels(sk).forEach(g => {
+        const gd = getGradeData(g.id, sk);
+        const subj = gd.subjects.find(x => x.code === src.code && !x.isGeneral);
+        if (!subj) return;
+        gd.classes.forEach(c => {
+          if (g.id === gradeId && c.id === classId) return;
+          const teachers = (gd.assignments[c.id] && gd.assignments[c.id][subj.id]) || [];
+          const other = findGabungGroup(sk, g.id, c.id, subj.id);
+          list.push({
+            gradeId: g.id, classId: c.id, subjectId: subj.id,
+            label: c.name + (streamHasGrades(sk) ? ` (${g.label})` : ''),
+            teachers,
+            shared: teachers.some(t => srcTeachers.includes(t)),
+            inCurrent: !!(current && other === current),
+            inOther: !!(other && other !== current)
+          });
+        });
+      });
+      return { src, srcTeachers, current, list };
+    }
+
+    let gabungModalTarget = null;
+    function ensureGabungModal() {
+      if (document.getElementById('modalGabungGroup')) return;
+      const el = document.createElement('div');
+      el.id = 'modalGabungGroup';
+      el.className = 'fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4';
+      el.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center"><i data-lucide="link" class="w-5 h-5"></i></div>
+              <h3 id="gabungModalTitle" class="font-display font-bold text-base text-slate-900">Gabung Kelas</h3>
+            </div>
+            <button type="button" onclick="closeModal('modalGabungGroup')" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <p id="gabungModalIntro" class="text-xs text-slate-600 leading-relaxed"></p>
+          <div id="gabungModalList" class="mt-3 space-y-1.5 overflow-y-auto pr-1"></div>
+          <div class="flex flex-wrap justify-between gap-2 pt-4">
+            <button id="gabungModalRemove" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 cursor-pointer">Buang Gabung</button>
+            <div class="flex gap-2 ml-auto">
+              <button type="button" onclick="closeModal('modalGabungGroup')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
+              <button id="gabungModalSave" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700 cursor-pointer">Simpan</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(el);
+      document.getElementById('gabungModalSave').addEventListener('click', saveGabungGroupFromModal);
+      document.getElementById('gabungModalRemove').addEventListener('click', () => {
+        const { gradeId, classId, subjectId } = gabungModalTarget;
+        const grp = findGabungGroup(appData.selectedStream, gradeId, classId, subjectId);
+        closeModal('modalGabungGroup');
+        if (!grp) return;
+        const groups = getGabungGroups();
+        groups.splice(groups.indexOf(grp), 1);
+        renderStep1();
+        showToast(`Gabung ${grp.code} dibuang. Slot jadual sedia ada kekal dalam setiap kelas.`, 'info');
+      });
+    }
+    function openGabungGroupModal(classId, subjectId) {
+      ensureGabungModal();
+      const gradeId = activeGradeId;
+      gabungModalTarget = { gradeId, classId, subjectId };
+      const info = gabungCandidates(gradeId, classId, subjectId);
+      const cls = getClassById(classId, gradeId);
+      document.getElementById('gabungModalTitle').textContent = `Gabung Kelas — ${cls.name} • ${info.src.code}`;
+      document.getElementById('gabungModalIntro').innerHTML = info.srcTeachers.length
+        ? `Pilih kelas lain yang belajar <strong>${info.src.code}</strong> bersama-sama dengan <strong>${cls.name}</strong> (guru: <strong>${info.srcTeachers.join(' & ')}</strong>). Slot subjek ini akan diletak, dipindah dan dibuang serentak bagi semua kelas yang digabungkan.`
+        : `Tetapkan guru bagi ${cls.name} • ${info.src.code} dahulu sebelum menggabungkan kelas.`;
+      const listEl = document.getElementById('gabungModalList');
+      if (!info.srcTeachers.length || info.list.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 italic p-3 text-center">${info.srcTeachers.length ? `Tiada kelas lain dalam aliran ini yang mempunyai subjek ${info.src.code}.` : ''}</p>`;
+      } else {
+        listEl.innerHTML = info.list.map((c, i) => {
+          const disabled = !c.shared || c.inOther;
+          const note = c.inOther ? 'sudah dalam gabung lain' : !c.shared ? (c.teachers.length ? `guru berlainan (${c.teachers.join(', ')})` : 'belum ada guru') : c.teachers.join(' & ');
+          return `
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border ${disabled ? 'border-slate-100 bg-slate-50 opacity-60 cursor-not-allowed' : 'border-slate-200 hover:bg-violet-50/50 cursor-pointer'}">
+              <input type="checkbox" data-idx="${i}" ${c.inCurrent ? 'checked' : ''} ${disabled ? 'disabled' : ''} class="text-violet-600 focus:ring-violet-500" />
+              <span class="flex-1 min-w-0">
+                <span class="block text-xs font-bold text-slate-800">${c.label}</span>
+                <span class="block text-[11px] text-slate-500">${note}</span>
+              </span>
+            </label>`;
+        }).join('');
+      }
+      listEl._candidates = info.list;
+      document.getElementById('gabungModalRemove').classList.toggle('hidden', !info.current);
+      document.getElementById('gabungModalSave').disabled = !info.srcTeachers.length;
+      openModal('modalGabungGroup');
+      lucide.createIcons({ root: document.getElementById('modalGabungGroup') });
+    }
+    function saveGabungGroupFromModal() {
+      const { gradeId, classId, subjectId } = gabungModalTarget;
+      const sk = appData.selectedStream;
+      const listEl = document.getElementById('gabungModalList');
+      const picked = [...listEl.querySelectorAll('input[type=checkbox]:checked')].map(cb => listEl._candidates[Number(cb.dataset.idx)]);
+      const groups = getGabungGroups();
+      const existing = findGabungGroup(sk, gradeId, classId, subjectId);
+      const code = getSubjectById(subjectId, gradeId).code;
+      closeModal('modalGabungGroup');
+
+      if (picked.length === 0) {
+        if (existing) groups.splice(groups.indexOf(existing), 1);
+        renderStep1();
+        if (existing) showToast(`Gabung ${code} dibuang.`, 'info');
+        return;
+      }
+      const members = [{ gradeId, classId, subjectId }, ...picked.map(c => ({ gradeId: c.gradeId, classId: c.classId, subjectId: c.subjectId }))];
+      // Semak sama ada slot sedia ada subjek ini sejajar antara semua kelas
+      const slotSets = members.map(m => Object.entries(getClassTimetable(m.classId, m.gradeId)).filter(([, v]) => v === m.subjectId).map(([k]) => k).sort().join(','));
+      const aligned = slotSets.every(x => x === slotSets[0]);
+      const apply = () => {
+        if (!aligned) {
+          members.forEach(m => {
+            const mtt = getClassTimetable(m.classId, m.gradeId);
+            Object.keys(mtt).forEach(k => { if (mtt[k] === m.subjectId) delete mtt[k]; });
+          });
+        }
+        if (existing) groups.splice(groups.indexOf(existing), 1);
+        groups.push({ id: 'G' + Date.now().toString(36), code, members });
+        renderStep1();
+        showToast(`${code} kini digabungkan: ${members.map(m => gabungMemberLabel(sk, m)).join(' + ')}.`, 'success');
+      };
+      if (aligned) { apply(); return; }
+      openConfirmModal(
+        `Gabung ${code}?`,
+        `Slot ${code} yang sedia ada tidak sama antara kelas-kelas ini. Slot ${code} dalam kelas tersebut akan dikosongkan supaya boleh disusun semula serentak (guna Generate AI atau letak sekali di Langkah 3). Teruskan?`,
+        apply,
+        { confirmText: 'Gabung & Kosongkan', tone: 'violet' }
+      );
+    }
+
+    // Letak / pindah subjek gabung pada semua kelas ahli serentak
+    function placeGroupedSubject(group, cellKey, subjectId, sourceCellKey) {
+      const sk = appData.selectedStream;
+      if (sourceCellKey === cellKey) return false;
+      for (const m of group.members) {
+        const mtt = getClassTimetable(m.classId, m.gradeId);
+        const cur = mtt[cellKey];
+        const label = gabungMemberLabel(sk, m);
+        if (cur === BLANK_SLOT) {
+          isPointerPainting = false;
+          showToast(`Slot ini Blank bagi kelas ${label}. Subjek gabung mesti diletak serentak.`, 'warning');
+          return false;
+        }
+        if (cur && cur !== m.subjectId) {
+          isPointerPainting = false;
+          const curSubj = getSubjectById(cur, m.gradeId);
+          showToast(`Slot ini sudah diisi ${curSubj ? curSubj.code : ''} dalam kelas ${label}. Kosongkan dahulu — subjek gabung mesti diletak serentak.`, 'warning');
+          return false;
+        }
+        const movingHere = sourceCellKey && mtt[sourceCellKey] === m.subjectId;
+        if (!cur && !movingHere) {
+          const ms = getSubjectById(m.subjectId, m.gradeId);
+          if (getRemainingQuotaForClass(m.classId, m.subjectId, m.gradeId) < getSubjectWeight(ms)) {
+            isPointerPainting = false;
+            showToast(`Baki waktu ${ms.code} bagi kelas ${label} sudah habis.`, 'warning');
+            return false;
+          }
+        }
+      }
+      if (!sourceCellKey && group.members.every(m => getClassTimetable(m.classId, m.gradeId)[cellKey] === m.subjectId)) return false;
+      for (const m of group.members) {
+        const clash = checkTeacherClash(m.classId, cellKey, m.subjectId, m.gradeId);
+        if (clash) {
+          isPointerPainting = false;
+          showClashBanner(clash, subjectId);
+          offerGabungKelas(clash, () => placeGroupedSubject(group, cellKey, subjectId, sourceCellKey));
+          return false;
+        }
+      }
+      group.members.forEach(m => {
+        const mtt = getClassTimetable(m.classId, m.gradeId);
+        if (sourceCellKey && mtt[sourceCellKey] === m.subjectId) delete mtt[sourceCellKey];
+        mtt[cellKey] = m.subjectId;
+      });
       const subj = getSubjectById(subjectId, activeGradeId);
+      if (!sourceCellKey) triggerDeltaBadge(subjectId, -getSubjectWeight(subj));
+      hideClashBanner();
+      if (activeBrushSubjectId === subjectId && getRemainingQuotaForClass(activeClassId, subjectId, activeGradeId) < getSubjectWeight(subj)) setActiveBrush(null);
+      renderStep2();
+      return true;
+    }
+
+    function checkTeacherClash(targetClassId, cellKey, subjectId, gradeId = activeGradeId) {
+      const subj = getSubjectById(subjectId, gradeId);
       if (!subj || subj.isGeneral) return null;
 
-      const targetTeachers = getAssignedTeachers(targetClassId, subjectId, activeGradeId);
+      const targetTeachers = getAssignedTeachers(targetClassId, subjectId, gradeId);
       if (targetTeachers.length === 0) return null;
 
       const targetIv = getSlotInterval(appData.selectedStream, cellKey);
       if (!targetIv) return null;
-      const targetPid = placementId(appData.selectedStream, activeGradeId, targetClassId, cellKey);
+      const targetPid = placementId(appData.selectedStream, gradeId, targetClassId, cellKey);
+      const tGroup = findGabungGroup(appData.selectedStream, gradeId, targetClassId, subjectId);
+      const inTargetGroup = pl => !!tGroup && pl.streamKey === appData.selectedStream && pl.cellKey === cellKey &&
+        tGroup.members.some(m => m.gradeId === pl.gradeId && m.classId === pl.classId && m.subjectId === pl.subjId);
       const placements = collectTeacherPlacements();
 
       for (const t of targetTeachers) {
         for (const pl of (placements[t] || [])) {
           // Abaikan kelas yang sama dalam aliran & tingkatan yang sama
-          if (pl.streamKey === appData.selectedStream && pl.gradeId === activeGradeId && pl.classId === targetClassId) continue;
+          if (pl.streamKey === appData.selectedStream && pl.gradeId === gradeId && pl.classId === targetClassId) continue;
+          if (inTargetGroup(pl)) continue;
           if (!intervalsOverlap(targetIv, pl.iv)) continue;
           if (isGabungPairAllowed(t, targetPid, pl.pid)) continue;
           const clashed = targetTeachers.filter(x => (placements[x] || []).some(o => o.pid === pl.pid) && !isGabungPairAllowed(x, targetPid, pl.pid));
@@ -1947,6 +2180,7 @@
           for (let j = i + 1; j < list.length; j++) {
             const a = list[i], b = list[j];
             if (!intervalsOverlap(a.iv, b.iv)) continue;
+            if (sameGroupPair(a, b)) continue; // gabung kelas ikut subjek: bukan pertindihan
             const dayLabel = a.iv.day;
             const classDescriptions = `${describe(a)} dan ${describe(b)}`;
             if (isGabungPairAllowed(teacherName, a.pid, b.pid)) {
@@ -2067,6 +2301,18 @@
         });
       }
 
+      // 1b. Subjek gabung: kosongkan juga dalam kelas ahli supaya disusun semula serentak
+      if (mode === 'RESET_AND_FILL') {
+        getGabungGroups().forEach(grp => {
+          const touched = grp.members.some(m => targetGrades.includes(m.gradeId) && (scope !== 'ACTIVE_CLASS' || m.classId === activeClassId));
+          if (!touched) return;
+          grp.members.forEach(m => {
+            const mtt = getClassTimetable(m.classId, m.gradeId);
+            Object.keys(mtt).forEach(k => { if (mtt[k] === m.subjectId) delete mtt[k]; });
+          });
+        });
+      }
+
       // 2. Bina peta jadual guru sedia ada merentasi SEMUA aliran & tingkatan supaya tiada pertindihan
       // Berdasarkan julat jam sebenar, kerana slot KR & KS tidak sama masa
       const busyIntervals = {}; // busyIntervals[teacher] = [ { day, start, end } ]
@@ -2137,6 +2383,39 @@
         });
       });
 
+      // Susun kumpulan gabung serentak: slot mesti kosong dalam SEMUA kelas ahli & semua guru bebas
+      const processedGroups = new Set();
+      const scheduleGabungGroup = (grp) => {
+        const members = grp.members.map(m => ({
+          ...m,
+          tt: getClassTimetable(m.classId, m.gradeId),
+          subj: getSubjectById(m.subjectId, m.gradeId),
+          teachers: ((getGradeData(m.gradeId).assignments[m.classId] || {})[m.subjectId]) || []
+        }));
+        if (members.some(m => !m.subj)) return;
+        const weight = getSubjectWeight(members[0].subj);
+        const allTeachers = [...new Set(members.flatMap(m => m.teachers))];
+        const need = Math.min(...members.map(m => Math.floor((getRemainingQuotaForClass(m.classId, m.subjectId, m.gradeId) + 0.001) / weight)));
+        let placed = 0;
+        while (placed < need) {
+          const cands = allValidSlots.filter(sl => members.every(m => !m.tt[sl.cellKey]) && areTeachersFree(sl.cellKey, allTeachers));
+          if (cands.length === 0) break;
+          const dayCount = {};
+          Object.entries(members[0].tt).forEach(([k, v]) => {
+            if (v === members[0].subjectId) { const d = k.split('-')[0]; dayCount[d] = (dayCount[d] || 0) + 1; }
+          });
+          cands.sort((a, b) => ((dayCount[a.dayKey] || 0) - (dayCount[b.dayKey] || 0)) || (Math.random() - 0.5));
+          const c = cands[0];
+          members.forEach(m => { m.tt[c.cellKey] = m.subjectId; });
+          markTeachersBusy(c.cellKey, allTeachers);
+          placed++;
+          totalPlacedSlots++;
+        }
+        if (placed < need) {
+          unplacedItems.push(`Gabung ${members.map(m => gabungMemberLabel(activeStream, m)).join(' + ')} — ${members[0].subj.code}: kurang ${need - placed} slot kerana tiada waktu yang kosong serentak bagi semua kelas/guru.`);
+        }
+      };
+
       targetClassEntries.forEach(({ gradeId, classObj, gData }) => {
         const tt = getClassTimetable(classObj.id, gradeId);
 
@@ -2162,6 +2441,11 @@
         });
 
         sortedSubjects.forEach(subj => {
+          const grp = findGabungGroup(activeStream, gradeId, classObj.id, subj.id);
+          if (grp) {
+            if (!processedGroups.has(grp.id)) { processedGroups.add(grp.id); scheduleGabungGroup(grp); }
+            return;
+          }
           const weight = getSubjectWeight(subj);
           const remainingQuota = getRemainingQuotaForClass(classObj.id, subj.id, gradeId);
           const slotsNeeded = Math.floor((remainingQuota + 0.001) / weight);
@@ -2519,6 +2803,7 @@
      */
     function renderStep1() {
       ensureTeachersArraySynced();
+      cleanGabungGroups();
       const cfg = getActiveStreamConfig();
       const gradeMeta = getGradeMeta(activeGradeId);
       const gData = getGradeData(activeGradeId);
@@ -2589,6 +2874,7 @@
 
     function computeTeacherTeachingPeriods() {
       const summaryMap = {};
+      const gabungSeen = new Set();
       appData.teachers.forEach(t => {
         summaryMap[t] = { total: 0, details: [] };
       });
@@ -2607,8 +2893,13 @@
                 if (!summaryMap[name]) {
                   summaryMap[name] = { total: 0, details: [] };
                 }
-                summaryMap[name].total += Number(subj.periods) || 0;
-                summaryMap[name].details.push(`[${streamShort} ${g.short}] ${cls.name} (${subj.code}: ${subj.periods})`);
+                const grp = findGabungGroup(streamKey, g.id, cls.id, subj.id);
+                const gkey = grp ? `${name}|${streamKey}|${grp.id}` : null;
+                if (!gkey || !gabungSeen.has(gkey)) {
+                  summaryMap[name].total += Number(subj.periods) || 0;
+                  if (gkey) gabungSeen.add(gkey);
+                }
+                summaryMap[name].details.push(`[${streamShort}${streamHasGrades(streamKey) ? ' ' + g.short : ''}] ${cls.name} (${subj.code}: ${subj.periods}${grp ? ', gabung' : ''})`);
               });
             });
           });
@@ -2907,6 +3198,17 @@
 
                     const teachers = getAssignedTeachers(cls.id, subj.id, activeGradeId);
                     const pal = getPalette(subj.color);
+                    const gGroup = findGabungGroup(appData.selectedStream, activeGradeId, cls.id, subj.id);
+                    const gOthers = gGroup ? gGroup.members.filter(m => !(m.gradeId === activeGradeId && m.classId === cls.id)).map(m => gabungMemberLabel(appData.selectedStream, m)) : [];
+                    const gabungBtn = gGroup
+                      ? `<button type="button" onclick="event.stopPropagation(); openGabungGroupModal('${cls.id}', '${subj.id}')" title="Digabungkan dengan ${gOthers.join(', ')} (klik untuk ubah)"
+                          class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-200 hover:bg-violet-200 cursor-pointer max-w-full truncate">
+                          <i data-lucide="link" class="w-3 h-3 shrink-0"></i><span class="truncate">+ ${gOthers.join(', ')}</span></button>`
+                      : teachers.length > 0
+                        ? `<button type="button" onclick="event.stopPropagation(); openGabungGroupModal('${cls.id}', '${subj.id}')" title="Gabung kelas ini dengan kelas lain bagi ${subj.code}"
+                            class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold text-slate-400 hover:text-violet-700 hover:bg-violet-50 cursor-pointer">
+                            <i data-lucide="link" class="w-3 h-3"></i>Gabung</button>`
+                        : '';
 
                     return `
                       <td
@@ -2928,6 +3230,7 @@
                               </span>`
                           }
                         </div>
+                        <div class="text-center">${gabungBtn}</div>
                       </td>
                     `;
                   }).join('')
@@ -3348,6 +3651,7 @@
      * =========================================================================
      */
     function renderStep2() {
+      cleanGabungGroups();
       saveAllToStorage(true);
       const gradeMeta = getGradeMeta(activeGradeId);
       const gData = getGradeData(activeGradeId);
@@ -3626,7 +3930,7 @@
                   <span class="text-[9.5px] font-bold opacity-80 leading-tight mt-0.5 line-clamp-2 break-words">
                     ${teacherText}
                   </span>
-                  ${getAssignedTeachers(activeClassId, subj.id, activeGradeId).some(t => isGabungMarked(t, placementId(appData.selectedStream, activeGradeId, activeClassId, cellKey)))
+                  ${findGabungGroup(appData.selectedStream, activeGradeId, activeClassId, subj.id) || getAssignedTeachers(activeClassId, subj.id, activeGradeId).some(t => isGabungMarked(t, placementId(appData.selectedStream, activeGradeId, activeClassId, cellKey)))
                     ? `<span title="Gabung kelas: guru mengajar kelas lain serentak" class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-sm"><i data-lucide="link" class="w-2.5 h-2.5"></i></span>`
                     : ''}
                   <span title="Klik untuk padam slot ini" class="opacity-70 group-hover:opacity-100 transition-opacity absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-sm">
@@ -5290,6 +5594,8 @@
       if (!subj) return false;
 
       const tt = getClassTimetable(activeClassId, activeGradeId);
+      const gabungGroup = findGabungGroup(appData.selectedStream, activeGradeId, activeClassId, subjectId);
+      if (gabungGroup) return placeGroupedSubject(gabungGroup, cellKey, subjectId, sourceCellKey);
 
       // Semak pertindihan guru pada slot destinasi
       const clash = checkTeacherClash(activeClassId, cellKey, subjectId);
@@ -5354,6 +5660,19 @@
       const existingId = tt[cellKey];
       if (!existingId) return;
       if (existingId === BLANK_SLOT) { removeBlankFrom(cellKey); return; }
+      const grp = findGabungGroup(appData.selectedStream, activeGradeId, activeClassId, existingId);
+      if (grp) {
+        grp.members.forEach(m => {
+          const mtt = getClassTimetable(m.classId, m.gradeId);
+          if (mtt[cellKey] === m.subjectId) delete mtt[cellKey];
+        });
+        const gs = getSubjectById(existingId, activeGradeId);
+        if (gs) triggerDeltaBadge(existingId, +getSubjectWeight(gs));
+        hideClashBanner();
+        renderStep2();
+        showToast(`Slot gabung ${grp.code} dibuang daripada ${grp.members.map(m => gabungMemberLabel(appData.selectedStream, m)).join(' + ')}.`, 'info');
+        return;
+      }
 
       const subj = getSubjectById(existingId, activeGradeId);
       delete tt[cellKey];
