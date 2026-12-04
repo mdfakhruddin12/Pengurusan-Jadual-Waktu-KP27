@@ -59,3 +59,7 @@ dan set semula kata laluan.
 
 Repositori → **Settings → Pages → Source: Deploy from a branch → `main` / root → Save**.
 Laman akan tersedia di `https://NAMA-PENGGUNA.github.io/NAMA-REPO/`.
+
+## Jenama
+
+Hijau zamrud (utama, `#047857`) + emas (aksen). Dalam `tailwind.config` (index.html, jadual-kp2027-pk.html) skala `blue` dipetakan ke zamrud dan `indigo` ke emas, jadi kelas sedia ada (`bg-blue-600`, `text-indigo-700`…) ikut jenama. `landing.css` dan `panduan.html` guna nilai yang sama.

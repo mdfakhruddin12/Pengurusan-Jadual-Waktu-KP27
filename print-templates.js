@@ -41,8 +41,8 @@
     @media screen { body { background: #e2e8f0; padding: 16px 0; } .page { background: #fff; padding: 0.3in; width: 11in; height: 8.5in; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.15); } }
     .logo { position: absolute; top: 0; left: 0; height: 0.55in; width: auto; max-width: 1.2in; object-fit: contain; }
     .title { text-align: center; font-size: 34pt; line-height: 0.62in; height: 0.62in; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 1.3in; }
-    .title.sm { font-size: 15pt; font-weight: bold; color: #0f1f3d; line-height: 0.36in; height: 0.36in; }
-    .subtitle { text-align: center; font-size: 10pt; color: #0f1f3d; height: 0.3in; line-height: 0.24in; text-transform: uppercase; }
+    .title.sm { font-size: 15pt; font-weight: bold; color: #053b2f; line-height: 0.36in; height: 0.36in; }
+    .subtitle { text-align: center; font-size: 10pt; color: #053b2f; height: 0.3in; line-height: 0.24in; text-transform: uppercase; }
     .sline { font-size: 8pt; height: 0.16in; line-height: 0.16in; display: flex; justify-content: space-between; white-space: nowrap; }
     .foot { position: absolute; left: 0; right: 0; bottom: 0; font-size: 8pt; display: flex; justify-content: space-between; }
     @media screen { .foot { left: 0.3in; right: 0.3in; bottom: 0.3in; } }

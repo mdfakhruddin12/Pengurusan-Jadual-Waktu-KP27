@@ -113,7 +113,7 @@
   function cutiView() {
     const mine = KP.leaves.filter(l => l.teacherUid === KP.user.uid).sort(byDateDesc).slice(0, 50);
     const all = KP.leaves.slice().sort(byDateDesc).slice(0, 100);
-    let html = `<section class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 text-white rounded-2xl shadow-card p-5">
+    let html = `<section class="bg-gradient-to-r from-blue-950 via-blue-900 to-blue-800 text-white rounded-2xl shadow-card p-5">
         <h2 class="font-display font-bold text-lg">Cuti</h2>
         <p class="text-xs text-slate-300 mt-1">Isi borang cuti. Tiada kelulusan diperlukan: cuti terus direkod dalam Relief Guru supaya Guru Relief boleh mengatur guru ganti.</p></section>`;
     html += card(`${ic('calendar-plus')} Borang Cuti`, leaveForm());
@@ -131,7 +131,7 @@
     const names = (appData.teachers || []).slice().sort();
     const linkCount = {};
     active.forEach(m => { if (m.teacherName) linkCount[m.teacherName] = (linkCount[m.teacherName] || 0) + 1; });
-    let html = `<section class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-900 text-white rounded-2xl shadow-card p-5 flex flex-col md:flex-row md:items-center gap-4">
+    let html = `<section class="bg-gradient-to-r from-blue-950 via-blue-900 to-blue-800 text-white rounded-2xl shadow-card p-5 flex flex-col md:flex-row md:items-center gap-4">
         <div class="flex-1"><h2 class="font-display font-bold text-lg">Pasukan PPKI · ${esc(s.name || '')}</h2>
           <p class="text-xs text-slate-300 mt-1">Guru mendaftar di halaman log masuk, kemudian memasukkan kod sekolah ini. Luluskan mereka di bawah.</p></div>
         <div class="flex items-center gap-2"><div class="px-4 py-2 rounded-xl bg-white/10 text-center"><div class="text-[10px] uppercase tracking-wider text-slate-300">Kod sekolah</div><div class="font-display font-extrabold text-xl tracking-[0.25em]">${esc(s.code || '—')}</div></div>

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jadual KP2027 Pendidikan Khas · Jadual, Relief &amp; Cuti Guru PPKI</title>
+  <meta name="theme-color" content="#047857">
   <meta name="description" content="Jadual waktu, relief dan cuti guru PPKI dalam satu tempat. Percuma untuk sekolah menengah Pendidikan Khas.">
   <script>
     (function () {
@@ -20,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>
-    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'] } } } };
+    tailwind.config = { darkMode: 'class', theme: { extend: { colors: { blue: {50:'#ecfdf5',100:'#d1fae5',200:'#a7f3d0',300:'#6ee7b7',400:'#34d399',500:'#059669',600:'#047857',700:'#065f46',800:'#064e3b',900:'#053b2f',950:'#022c22'}, indigo: {50:'#fefbea',100:'#fcf3c7',200:'#f8e48c',300:'#f2cd4c',400:'#e6b422',500:'#ca9a0c',600:'#8f6a05',700:'#76560a',800:'#62470e',900:'#523c10',950:'#352306'}, gold: {50:'#fefbea',100:'#fcf3c7',200:'#f8e48c',300:'#f2cd4c',400:'#e6b422',500:'#ca9a0c',600:'#8f6a05',700:'#76560a',800:'#62470e',900:'#523c10',950:'#352306'} }, fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'] } } } };
   </script>
   <link rel="stylesheet" href="landing.css">
   <script type="application/ld+json">
@@ -76,7 +77,7 @@
     <!-- ===== Hero + kad log masuk ===== -->
     <section class="max-w-6xl mx-auto px-5 pt-8 pb-14 grid lg:grid-cols-2 gap-10 items-start">
       <div class="pt-2 lg:pt-8">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200"><i data-lucide="sparkles" class="w-3 h-3"></i><span class="ms">Kefungsian Rendah &amp; Sederhana</span><span class="en">Low &amp; Moderate Functioning</span></span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-gold-50 text-gold-700 border border-gold-200"><i data-lucide="sparkles" class="w-3 h-3"></i><span class="ms">Kefungsian Rendah &amp; Sederhana</span><span class="en">Low &amp; Moderate Functioning</span></span>
         <h1 class="font-display font-extrabold text-4xl sm:text-5xl text-slate-900 mt-5 leading-[1.1]">
           <span class="ms">Urus</span><span class="en">Manage</span>
           <span class="rotator" data-words-ms="jadual waktu|relief guru|borang cuti|slip relief" data-words-en="timetables|relief duty|leave forms|relief slips"><span class="rot-word">jadual waktu</span></span><br>
@@ -260,7 +261,7 @@
     </section>
 
     <!-- ===== Aliran (gelap) ===== -->
-    <section class="bg-slate-900 text-slate-100">
+    <section class="bg-blue-950 text-slate-100">
       <div class="max-w-6xl mx-auto px-5 py-16">
         <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white"><span class="ms">Dari borang cuti ke slip relief.</span><span class="en">From leave form to relief slip.</span></h2>
         <p class="text-slate-400 mt-3 max-w-2xl"><span class="ms">Tiada kelulusan, tiada salin tampal. Data mengalir sendiri antara peranan.</span><span class="en">No approvals, no copy and paste. Data flows between roles on its own.</span></p>
@@ -306,12 +307,12 @@
 
     <!-- ===== CTA akhir ===== -->
     <section class="max-w-6xl mx-auto px-5 py-16">
-      <div class="rounded-3xl bg-blue-600 text-white p-8 sm:p-12 text-center shadow-xl shadow-blue-600/20">
+      <div class="rounded-3xl brand-band text-white p-8 sm:p-12 text-center shadow-xl shadow-blue-600/20">
         <h2 class="font-display font-extrabold text-2xl sm:text-3xl"><span class="ms">Sedia bila anda sedia.</span><span class="en">Ready when you are.</span></h2>
-        <p class="text-blue-100 mt-3 max-w-xl mx-auto"><span class="ms">Daftar sekolah hari ini, jemput pasukan anda, dan susun jadual minggu depan dalam satu tempat.</span><span class="en">Register your school today, invite your team, and plan next week's timetable in one place.</span></p>
+        <p class="text-emerald-50/90 mt-3 max-w-xl mx-auto"><span class="ms">Daftar sekolah hari ini, jemput pasukan anda, dan susun jadual minggu depan dalam satu tempat.</span><span class="en">Register your school today, invite your team, and plan next week's timetable in one place.</span></p>
         <div class="mt-6 flex flex-wrap justify-center gap-3">
-          <button type="button" data-goto="register" class="px-5 py-3 rounded-xl text-sm font-bold bg-white text-blue-700 hover:bg-blue-50 cursor-pointer"><span class="ms">Daftar sekolah</span><span class="en">Register school</span></button>
-          <a href="panduan.html" class="px-5 py-3 rounded-xl text-sm font-bold bg-blue-700 text-white hover:bg-blue-800"><span class="ms">Baca panduan</span><span class="en">Read the guide</span></a>
+          <button type="button" data-goto="register" class="px-5 py-3 rounded-xl text-sm font-bold bg-gold-400 text-gold-950 hover:bg-gold-300 cursor-pointer"><span class="ms">Daftar sekolah</span><span class="en">Register school</span></button>
+          <a href="panduan.html" class="px-5 py-3 rounded-xl text-sm font-bold bg-white/10 border border-white/30 text-white hover:bg-white/20"><span class="ms">Baca panduan</span><span class="en">Read the guide</span></a>
         </div>
       </div>
     </section>

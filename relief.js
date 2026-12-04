@@ -480,7 +480,7 @@
     const tabs = [['avail', 'Guru Kosong'], ['list', 'Senarai Relief'], ['grid', 'Semua Guru'], ['stats', 'Statistik Kesaksamaan']];
     const body = UI.tab === 'avail' ? availTab(ctx) : UI.tab === 'list' ? listTab(ctx) : UI.tab === 'grid' ? gridTab(ctx) : statsTab();
     view.innerHTML = `
-      <section class="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-900 text-white rounded-2xl shadow-card p-5 flex flex-col md:flex-row md:items-center gap-4">
+      <section class="bg-gradient-to-r from-blue-950 via-blue-900 to-blue-800 text-white rounded-2xl shadow-card p-5 flex flex-col md:flex-row md:items-center gap-4">
         <div class="flex-1"><h2 class="font-display font-bold text-lg">Relief Guru</h2>
           <p class="text-xs text-slate-300 mt-1">Rekod guru tidak hadir, kemudian agih guru ganti. Semakan masa merentasi Kefungsian Rendah & Sederhana.</p></div>
         <div class="flex items-center gap-2">
