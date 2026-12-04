@@ -13,6 +13,16 @@
   const H = window.ReliefHelpers;
   const esc = window.KPFirebase.esc;
   const UI = { step: 4 };
+  let invites = [], inviteUnsub = null;
+  /** Senarai jemputan e-mel sekolah ini (Pentadbir sahaja). */
+  function watchInvites() {
+    if (KP.isAdmin && !inviteUnsub && KP.schoolId) {
+      inviteUnsub = db().collection('invites').where('schoolId', '==', KP.schoolId).onSnapshot(snap => {
+        invites = snap.docs.map(d => Object.assign({ email: d.id }, d.data())).sort((a, b) => a.email.localeCompare(b.email));
+        if (currentStep === 5) window.renderAkaunView();
+      }, err => console.warn('invites:', err));
+    } else if (!KP.isAdmin && inviteUnsub) { inviteUnsub(); inviteUnsub = null; invites = []; }
+  }
   const db = () => firebase.firestore();
   const col = name => db().collection(`schools/${KP.schoolId}/${name}`);
   const now = () => firebase.firestore.FieldValue.serverTimestamp();
@@ -127,6 +137,13 @@
         <div class="flex items-center gap-2"><div class="px-4 py-2 rounded-xl bg-white/10 text-center"><div class="text-[10px] uppercase tracking-wider text-slate-300">Kod sekolah</div><div class="font-display font-extrabold text-xl tracking-[0.25em]">${esc(s.code || '—')}</div></div>
           <div class="flex flex-col gap-1.5">${btn('copyCode', ic('copy') + ' Salin')}${btn('newCode', ic('refresh-cw') + ' Kod baharu')}</div></div>
       </section>`;
+    html += card(`${ic('mail-plus')} Jemput melalui E-mel`, `<p class="text-xs text-slate-500 mb-3">Guru yang dijemput terus menjadi ahli selepas mendaftar atau log masuk dengan e-mel ini (tanpa kod sekolah dan tanpa kelulusan).</p>
+      <form id="kpInviteForm" class="flex flex-wrap gap-2 items-end">
+        <label class="text-xs font-semibold text-slate-600 space-y-1 flex-1 min-w-[220px]"><span>E-mel guru</span><input type="email" name="email" required placeholder="nama@gmail.com" class="${inputCls}"></label>
+        <label class="text-xs font-semibold text-slate-600 space-y-1"><span>Peranan</span><select name="role" class="${inputCls}">${optHtml('guru', 'Guru', true)}${optHtml('pentadbir', 'Pentadbir (GPK PK)')}</select></label>
+        <label class="inline-flex items-center gap-1.5 text-xs pb-2.5"><input type="checkbox" name="ppki" checked> Guru PPKI</label>
+        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer">Jemput</button></form>
+      ${invites.length ? `<div class="mt-4 divide-y divide-slate-100">${invites.map(v => `<div class="py-2 flex flex-wrap items-center gap-3"><div class="flex-1 min-w-[180px]"><div class="font-semibold text-slate-800 text-sm">${esc(v.email)}</div><div class="text-xs text-slate-500">${v.role === 'pentadbir' ? 'Pentadbir (GPK PK)' : 'Guru'}${v.ppki ? ' · Guru PPKI' : ''} · menunggu pendaftaran</div></div>${btn('delInvite', ic('x') + ' Batal', 'danger', `data-email="${esc(v.email)}"`)}</div>`).join('')}</div>` : ''}`);
     html += card(`${ic('user-plus')} Permohonan Menyertai <span class="text-xs text-slate-400">${pending.length}</span>`, pending.length
       ? `<div class="divide-y divide-slate-100">${pending.map(m => `<div class="py-2.5 flex flex-wrap items-center gap-3"><div class="flex-1 min-w-[180px]"><div class="font-bold text-slate-800">${esc(m.name)}</div><div class="text-xs text-slate-500">${esc(m.email)}</div></div>
           <label class="inline-flex items-center gap-1.5 text-xs"><input type="checkbox" data-pending-ppki="${m.uid}" checked> Guru PPKI</label>
@@ -186,6 +203,7 @@
   /* ---------- tindakan ---------- */
   const member = uid => col('members').doc(uid);
   const ACT = {
+    delInvite: el => db().doc(`invites/${el.dataset.email}`).delete().then(() => showToast('Jemputan dibatalkan.', 'info'), toastErr),
     delLeave: el => {
       const l = KP.leaves.find(x => x.id === el.dataset.id); if (!l) return;
       openConfirmModal('Padam Rekod Cuti?', `Rekod cuti ${nameFor(l) || l.teacherName} (${l.reason}, ${leaveDates(l)}) akan dipadam. Relief berkaitan juga akan dibuang.`,
@@ -257,6 +275,17 @@
         from, to, reason: f.reason.value, note: f.note.value.trim(),
         status: 'approved', requestedBy: KP.user.uid, requestedByName: KP.member.name || KP.user.email, createdAt: now()
       }).then(() => { form.reset(); showToast('Cuti direkod dan dihantar ke Relief Guru.', 'success'); }, toastErr);
+    } else if (form.id === 'kpInviteForm') {
+      e.preventDefault();
+      const f = form.elements, email = f.email.value.trim().toLowerCase();
+      if (!email) return;
+      if (KP.members.some(m => (m.email || '').toLowerCase() === email)) return showToast('E-mel ini sudah menjadi ahli sekolah.', 'warning');
+      if (invites.some(v => v.email === email)) return showToast('E-mel ini sudah dijemput.', 'warning');
+      db().doc(`invites/${email}`).set({
+        schoolId: KP.schoolId, schoolName: KP.school.name || '', role: f.role.value, ppki: f.ppki.checked,
+        invitedBy: KP.member.name || KP.user.email, createdAt: now()
+      }).then(() => { form.reset(); showToast(`${email} dijemput. Minta guru daftar / log masuk dengan e-mel ini.`, 'success'); },
+        e => toastErr(e && e.code === 'permission-denied' ? { message: 'Tidak dapat menjemput: e-mel ini mungkin sudah dijemput oleh sekolah lain.' } : e));
     } else if (form.id === 'kpSchoolForm') {
       e.preventDefault();
       const name = form.elements.name.value.trim();
@@ -326,9 +355,10 @@
 
   document.addEventListener('DOMContentLoaded', setupTabs);
   KP.onChange(() => {
+    watchInvites();
     syncTabs();
     if (currentStep >= 4) {
-      const f = document.activeElement && document.activeElement.closest && document.activeElement.closest('#kpLeaveForm, #kpSchoolForm');
+      const f = document.activeElement && document.activeElement.closest && document.activeElement.closest('#kpLeaveForm, #kpSchoolForm, #kpInviteForm');
       if (!f) window.renderAkaunView();
     }
   });

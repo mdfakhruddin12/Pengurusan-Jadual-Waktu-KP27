@@ -6,6 +6,8 @@ rules_version = '2';
 // Struktur data:
 //   users/{uid}                      -> { schoolId, name, email }          (profil pengguna sendiri)
 //   joinCodes/{KOD}                  -> { schoolId, schoolName }           (kod sertai sekolah)
+//   invites/{emel huruf kecil}       -> { schoolId, schoolName, role, ppki, invitedBy, createdAt }
+//                                       (jemputan: akaun dengan e-mel ini terus menyertai sekolah)
 //   schools/{s}                      -> { name, ownerUid, code, createdAt }
 //   schools/{s}/members/{uid}        -> { uid, email, name, role: 'pentadbir'|'guru',
 //                                         status: 'active'|'pending', ppki, pembuatJadual, guruRelief, teacherName }
@@ -30,6 +32,8 @@ service cloud.firestore {
     function isMember(s) { return verified() && exists(memberPath(s)) && me(s).status == 'active'; }
     function isAdmin(s) { return isMember(s) && me(s).role == 'pentadbir'; }
     function isEditor(s) { return isMember(s) && (me(s).role == 'pentadbir' || me(s).pembuatJadual == true); }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function invitePath() { return /databases/$(database)/documents/invites/$(myEmail()); }
     function isRelief(s) { return isMember(s) && (me(s).role == 'pentadbir' || me(s).get('guruRelief', false) == true); }
 
     match /users/{uid} {
@@ -46,6 +50,16 @@ service cloud.firestore {
       allow delete: if isAdmin(resource.data.schoolId);
     }
 
+    // Jemputan melalui e-mel oleh Pentadbir: guru terus aktif selepas mendaftar (tanpa kod / kelulusan)
+    match /invites/{email} {
+      allow get: if verified() && myEmail() == email;
+      allow read: if isAdmin(resource.data.schoolId);
+      allow create: if isAdmin(request.resource.data.schoolId) && email == email.lower()
+        && request.resource.data.keys().hasOnly(['schoolId', 'schoolName', 'role', 'ppki', 'invitedBy', 'createdAt'])
+        && request.resource.data.role in ['guru', 'pentadbir'] && request.resource.data.ppki is bool;
+      allow delete: if isAdmin(resource.data.schoolId) || (verified() && myEmail() == email);
+    }
+
     match /schools/{s} {
       allow read: if isMember(s);
       // Pendaftar sekolah menjadi Pentadbir pertama (dicipta serentak dalam satu batch)
@@ -59,17 +73,22 @@ service cloud.firestore {
         allow create: if verified() && request.auth.uid == uid
           && request.resource.data.uid == uid
           && request.resource.data.email == request.auth.token.email
-          && request.resource.data.ppki == false
           && request.resource.data.pembuatJadual == false
           && request.resource.data.get('guruRelief', false) == false
           && (
             // Guru memohon untuk menyertai (menunggu kelulusan Pentadbir)
             (request.resource.data.role == 'guru' && request.resource.data.status == 'pending'
-              && exists(schoolPath(s)))
+              && request.resource.data.ppki == false && exists(schoolPath(s)))
             // Pentadbir pertama semasa sekolah dicipta
             || (request.resource.data.role == 'pentadbir' && request.resource.data.status == 'active'
+              && request.resource.data.ppki == false
               && !exists(schoolPath(s))
               && getAfter(schoolPath(s)).data.ownerUid == request.auth.uid)
+            // Dijemput melalui e-mel: terus aktif dengan peranan dalam jemputan
+            || (request.resource.data.status == 'active' && exists(invitePath())
+              && get(invitePath()).data.schoolId == s
+              && request.resource.data.role == get(invitePath()).data.role
+              && request.resource.data.ppki == get(invitePath()).data.ppki)
           );
         // Pentadbir mengurus ahli, tetapi tidak boleh menurunkan peranan sendiri
         allow update: if isAdmin(s) && request.resource.data.uid == resource.data.uid
@@ -102,7 +121,7 @@ service cloud.firestore {
 
     // Data lama (sebelum sistem akaun): hanya untuk dipindahkan ke sekolah baharu oleh pemiliknya
     match /jadual/{docId} {
-      allow read: if verified() && request.auth.token.email.lower() in ['mdfakhruddin376@gmail.com'];
+      allow read: if verified() && myEmail() in ['santisa0907@gmail.com'];
       allow write: if false;
     }
 

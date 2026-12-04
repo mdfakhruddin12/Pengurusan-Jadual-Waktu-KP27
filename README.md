@@ -26,6 +26,9 @@ permohonan cuti dan akaun sekolah. Sistem ini berasingan daripada TadbirHub.
 | **Guru Relief** (beberapa guru boleh dilantik) | Rekod ketidakhadiran, agih guru ganti dalam **Relief Guru** |
 | **Guru** | Lihat jadual (paparan sahaja); Guru PPKI boleh mengisi borang cuti |
 
+Jemputan e-mel: GPK masukkan e-mel guru di tab **Pasukan → Jemput melalui E-mel**. Apabila guru itu
+mendaftar / log masuk dengan e-mel tersebut, akaunnya terus aktif dalam sekolah (tanpa kod dan kelulusan).
+
 Aliran: guru daftar akaun → masukkan **kod sekolah** daripada GPK → GPK luluskan di tab
 **Pasukan**, pautkan nama guru dalam jadual dan lantik tugas (**Lantikan Tugas**) → guru isi
 borang di tab **Cuti** → cuti terus muncul dalam **Relief Guru** (tiada kelulusan) → Guru Relief agih guru ganti.

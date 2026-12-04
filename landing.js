@@ -137,7 +137,8 @@
     if (!u) return go(view === 'register' || view === 'reset' ? view : 'login');
     if (!F.isVerified(u)) return go('verify');
     go('loading');
-    const ms = await F.loadMembership(u);
+    let ms = await F.loadMembership(u);
+    if (!ms.schoolId && await acceptInvite()) ms = await F.loadMembership(u);
     state.membership = ms;
     if (ms.schoolId && ms.member && ms.member.status === 'active') { location.replace(APP); return; }
     if (ms.schoolId && ms.member && ms.member.status === 'pending') {
@@ -145,6 +146,25 @@
       return go('pending');
     }
     go('onboard');
+  }
+
+  /** Jemputan e-mel daripada Pentadbir: terus menyertai sekolah sebagai ahli aktif. */
+  async function acceptInvite() {
+    const db = firebase.firestore(), u = state.user;
+    const ref = db.doc(`invites/${u.email.toLowerCase()}`);
+    let inv;
+    try { inv = await ref.get(); } catch (e) { return false; }
+    if (!inv.exists) return false;
+    const { schoolId, schoolName, role, ppki } = inv.data();
+    const now = firebase.firestore.FieldValue.serverTimestamp();
+    const b = db.batch();
+    b.set(db.doc(`schools/${schoolId}/members/${u.uid}`), {
+      uid: u.uid, email: u.email, name: displayName(), role, status: 'active',
+      ppki: !!ppki, pembuatJadual: false, guruRelief: false, teacherName: '', schoolName: schoolName || '', joinedAt: now
+    });
+    b.set(db.doc(`users/${u.uid}`), { schoolId, name: displayName(), email: u.email, updatedAt: now });
+    b.delete(ref);
+    try { await b.commit(); return true; } catch (e) { console.warn('invite:', e); return false; }
   }
 
   async function createSchool(name) {
