@@ -45,7 +45,7 @@
   const leaveDates = l => (l.dateTo && l.dateTo !== l.date ? `${H.fmtDate(l.date)} – ${H.fmtDate(l.dateTo)}` : H.fmtDate(l.date));
   function toastErr(e) {
     console.warn(e);
-    showToast(e && e.code === 'permission-denied' ? 'Tiada kebenaran untuk tindakan ini.' : (e && e.message) || String(e), 'error');
+    showToast(e && e.code === 'permission-denied' ? 'Tiada kebenaran untuk tindakan ini. Jika berlaku semasa mengisi borang cuti, GPK perlu menerbitkan firestore.rules terkini dalam Firebase Console.' : (e && e.message) || String(e), 'error');
   }
 
   /* ---------- cuti -> ketidakhadiran untuk relief.js ---------- */
@@ -69,7 +69,7 @@
       status: 'approved', requestedBy: KP.user.uid, requestedByName: KP.member.name || KP.user.email, createdAt: now()
     });
   };
-  KP.deleteLeave = id => col('leave').doc(id).delete();
+  KP.deleteLeave = id => { KP.ownDeletes.add(id); return col('leave').doc(id).delete(); };
   KP.canDeleteLeave = l => KP.canRelief || l.requestedBy === KP.user.uid || l.teacherUid === KP.user.uid;
   /** Tukar nama guru dalam direktori: kemas kini cuti & pautan ahli. */
   KP.renameTeacher = function (oldName, newName) {

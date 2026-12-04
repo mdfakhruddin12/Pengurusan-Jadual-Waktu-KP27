@@ -39,7 +39,7 @@
 
   const KP = window.KP = {
     mode: 'cloud', user: null, member: null, school: null, schoolId: null,
-    isAdmin: false, canEdit: false, canRelief: false, members: [], leaves: [], leavesReady: false,
+    isAdmin: false, canEdit: false, canRelief: false, ownDeletes: new Set(), members: [], leaves: [], leavesReady: false,
     roleLabel: '', onChange(fn) { listeners.push(fn); }
   };
   const emit = () => listeners.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
@@ -70,13 +70,31 @@
 
     const pill = document.createElement('div');
     pill.id = 'cloudStatus';
-    pill.className = 'hidden fixed bottom-4 left-4 z-[65] items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-md text-[11px] text-slate-600 max-w-[calc(100vw-2rem)]';
+    pill.className = 'hidden fixed bottom-4 left-4 z-[65] items-center gap-2 px-2 py-1.5 rounded-full bg-white border border-slate-200 shadow-md text-[11px] text-slate-600 max-w-[calc(100vw-2rem)]';
     pill.innerHTML = `
-      <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-      <span id="cloudStatusText">Menyambung…</span>
-      <span id="cloudStatusUser" class="hidden sm:inline text-slate-400 truncate"></span>
-      <button id="cloudBtnSignOut" type="button" class="font-bold text-slate-500 hover:text-rose-600 cursor-pointer shrink-0">Log keluar</button>`;
+      <button id="cloudStatusToggle" type="button" title="Status segerak (klik untuk buka / tutup)" class="flex items-center gap-1.5 cursor-pointer shrink-0">
+        <span id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+        <i data-lucide="chevron-right" id="cloudStatusChevron" class="w-3 h-3 text-slate-400"></i></button>
+      <span id="cloudStatusMore" class="hidden items-center gap-2 min-w-0">
+        <span id="cloudStatusText">Menyambung…</span>
+        <span id="cloudStatusUser" class="hidden sm:inline text-slate-400 truncate"></span>
+        <button id="cloudBtnSignOut" type="button" class="font-bold text-slate-500 hover:text-rose-600 cursor-pointer shrink-0">Log keluar</button></span>
+      <button id="cloudBell" type="button" title="Notifikasi" class="relative flex items-center justify-center w-6 h-6 rounded-full hover:bg-slate-100 cursor-pointer shrink-0">
+        <i data-lucide="bell" class="w-3.5 h-3.5 text-slate-600"></i>
+        <span id="cloudBellBadge" class="hidden absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-4 text-center"></span></button>`;
     document.body.appendChild(pill);
+    const panel = document.createElement('div');
+    panel.id = 'cloudNotes';
+    panel.className = 'hidden fixed bottom-14 left-4 z-[66] w-[340px] max-w-[calc(100vw-2rem)] max-h-[60vh] flex-col rounded-2xl bg-white border border-slate-200 shadow-xl';
+    document.body.appendChild(panel);
+    document.getElementById('cloudStatusToggle').addEventListener('click', () => {
+      pillOpen = !pillOpen;
+      try { localStorage.setItem('kp2027_pill_open', pillOpen ? '1' : ''); } catch (e) { /* abaikan */ }
+      applyPill();
+    });
+    document.getElementById('cloudBell').addEventListener('click', () => toggleNotes());
+    applyPill();
+    if (window.lucide) lucide.createIcons({ root: pill });
 
     const banner = document.createElement('div');
     banner.id = 'cloudReadOnly';
@@ -94,6 +112,60 @@
     document.getElementById('cloudGateMsg').innerHTML = msg;
     document.getElementById('cloudGateLogin').classList.toggle('hidden', !login);
   }
+  /* ---------- status kecil & notifikasi ---------- */
+  let pillOpen = (() => { try { return localStorage.getItem('kp2027_pill_open') === '1'; } catch (e) { return false; } })();
+  function applyPill() {
+    const more = document.getElementById('cloudStatusMore');
+    if (!more) return;
+    more.classList.toggle('hidden', !pillOpen); more.classList.toggle('flex', pillOpen);
+    document.getElementById('cloudStatusChevron').style.transform = pillOpen ? 'rotate(180deg)' : '';
+    document.getElementById('cloudStatus').classList.toggle('pr-3', pillOpen);
+  }
+  let notes = [];
+  const noteKey = () => `kp2027_notes_${KP.schoolId}_${user && user.uid}`;
+  function loadNotes() {
+    try { notes = JSON.parse(localStorage.getItem(noteKey()) || '[]'); } catch (e) { notes = []; }
+    renderBell();
+  }
+  function saveNotes() { try { localStorage.setItem(noteKey(), JSON.stringify(notes.slice(0, 50))); } catch (e) { /* abaikan */ } }
+  const whoName = email => { const m = KP.members.find(x => x.email === email); return (m && m.name) || email || 'seseorang'; };
+  /** Notifikasi: pop-up + simpan dalam senarai loceng. */
+  function notify(text, type = 'info') {
+    notes.unshift({ t: Date.now(), text, read: false });
+    notes = notes.slice(0, 50);
+    saveNotes(); renderBell();
+    showToast(text, type);
+  }
+  KP.notify = notify;
+  function renderBell() {
+    const n = notes.filter(x => !x.read).length;
+    const b = document.getElementById('cloudBellBadge');
+    if (b) { b.textContent = n > 9 ? '9+' : n; b.classList.toggle('hidden', !n); }
+    const panel = document.getElementById('cloudNotes');
+    if (!panel || panel.classList.contains('hidden')) return;
+    const fmt = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    panel.innerHTML = `<div class="px-4 py-3 border-b border-slate-100 flex items-center gap-2"><span class="font-bold text-sm text-slate-900">Notifikasi</span><span class="flex-1"></span>
+        ${notes.length ? '<button type="button" data-nact="clear" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 cursor-pointer">Kosongkan</button>' : ''}</div>
+      <div class="overflow-auto">${notes.length ? notes.map(x => `<div class="px-4 py-2.5 border-b border-slate-50 ${x.read ? '' : 'bg-blue-50/50'}"><div class="text-xs text-slate-800">${esc(x.text)}</div><div class="text-[10px] text-slate-400 mt-0.5">${fmt(x.t)}</div></div>`).join('')
+        : '<div class="px-4 py-6 text-center text-xs text-slate-500">Tiada notifikasi.</div>'}</div>`;
+  }
+  function toggleNotes(force) {
+    const panel = document.getElementById('cloudNotes');
+    const show = force != null ? force : panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !show); panel.classList.toggle('flex', show);
+    if (show) {
+      renderBell();
+      notes.forEach(x => { x.read = true; }); saveNotes();
+      const b = document.getElementById('cloudBellBadge'); if (b) b.classList.add('hidden');
+    }
+  }
+  document.addEventListener('click', e => {
+    const panel = document.getElementById('cloudNotes');
+    if (!panel || panel.classList.contains('hidden')) return;
+    if (e.target.closest('[data-nact="clear"]')) { notes = []; saveNotes(); renderBell(); return; }
+    if (!e.target.closest('#cloudNotes, #cloudBell')) toggleNotes(false);
+  });
+
   function hideGate() { document.getElementById('cloudGate').classList.add('hidden'); }
   function setStatus(state, text) {
     const pill = document.getElementById('cloudStatus');
@@ -117,7 +189,7 @@
       body.kp-readonly #btnOpenGenerateAI, body.kp-readonly #btnSaveAll, body.kp-readonly #btnResetDefaultData,
       body.kp-readonly #btnClearCurrentClass, body.kp-readonly #btnImportBackupJSON,
       body.kp-readonly #btnOpenAddClass, body.kp-readonly #btnOpenAddSubject, body.kp-readonly #btnOpenAddTeacherModal,
-      body.kp-readonly #btnLoadOfficialPreset, body.kp-readonly #btnSchoolInfo, body.kp-readonly #btnChangeSchoolLogo, body.kp-readonly #btnRemoveSchoolLogo { display: none !important; }
+      body.kp-readonly #btnLoadOfficialPreset, body.kp-readonly #btnSlotTimes, body.kp-readonly #btnSchoolInfo, body.kp-readonly #btnChangeSchoolLogo, body.kp-readonly #btnRemoveSchoolLogo { display: none !important; }
       body.kp-readonly #btnSchoolLogo { pointer-events: none; }
       body.kp-readonly #viewStep1 form, body.kp-readonly #viewStep2 aside,
       body.kp-readonly [title^="Sunting"]${NV}, body.kp-readonly [title^="Padam"]${NV}, body.kp-readonly [title^="Gabung kelas ini"]${NV} { display: none !important; }
@@ -188,7 +260,7 @@
         applyRemote(json);
         if (!firstLoad) {
           const who = snap.get('updatedBy');
-          if (who && user && who !== user.email) showToast('Data dikemas kini oleh ' + who, 'info');
+          if (who && user && who !== user.email) notify(`Jadual dikemas kini oleh ${whoName(who)}.`);
         }
       }
       setStatus('ok', KP.canEdit ? 'Disegerakkan' : 'Disegerakkan (paparan)');
@@ -204,24 +276,45 @@
     }));
   }
 
+  let reliefSeen = false;
+  const myReliefRecords = () => {
+    const me = KP.member && KP.member.teacherName;
+    const recs = appData.relief && Array.isArray(appData.relief.records) ? appData.relief.records : [];
+    return me ? recs.filter(r => r.reliefTeacher === me) : [];
+  };
+  const myReliefKeys = () => new Set(myReliefRecords().map(r => r.key));
   function subscribeRelief() {
-    reliefReady = false; reliefExists = null; lastReliefJson = null;
+    reliefReady = false; reliefExists = null; lastReliefJson = null; reliefSeen = false;
     unsubs.push(reliefRef.onSnapshot(snap => {
       if (snap.metadata.hasPendingWrites) return;
       reliefReady = true;
       reliefExists = snap.exists;
       if (!snap.exists) {
         lastReliefJson = JSON.stringify({});
+        reliefSeen = true;
         if (KP.canRelief && hasRelief(appData.relief)) queueSave(); // relief lama / tempatan -> awan
         return;
       }
       const json = snap.get('data');
-      if (typeof json === 'string' && json !== lastReliefJson) applyRemoteRelief(json);
+      if (typeof json === 'string' && json !== lastReliefJson) {
+        const before = myReliefKeys();
+        const first = !reliefSeen;
+        applyRemoteRelief(json);
+        const who = snap.get('updatedBy');
+        if (!first && who && who !== user.email) {
+          const mine = myReliefRecords().filter(r => !before.has(r.key));
+          if (mine.length) mine.forEach(r => notify(`Anda diberi tugas relief: ${r.date.split('-').reverse().join('/')} · ${r.time} · ${r.classes} (${r.subj}), ganti ${r.absent}.`, 'warning'));
+          else notify(`Relief Guru dikemas kini oleh ${whoName(who)}.`);
+        }
+      }
+      reliefSeen = true;
     }, err => console.warn('relief:', err)));
   }
 
+  let memberSeen = false;
   function subscribeTeam() {
     const sid = KP.schoolId;
+    memberSeen = false;
     // Keahlian sendiri: peranan boleh berubah pada bila-bila masa
     unsubs.push(db.doc(`schools/${sid}/members/${user.uid}`).onSnapshot(snap => {
       if (!snap.exists || snap.get('status') !== 'active') {
@@ -229,13 +322,23 @@
         return;
       }
       const before = KP.canEdit + '|' + KP.isAdmin + '|' + KP.canRelief;
+      const oldLabel = KP.roleLabel, oldName = KP.member && KP.member.teacherName;
       setMember(snap.data());
+      if (memberSeen && oldLabel !== KP.roleLabel) notify(`Peranan anda kini: ${KP.roleLabel}.`);
+      if (memberSeen && oldName !== KP.member.teacherName && KP.member.teacherName) notify(`Akaun anda dipautkan kepada nama "${KP.member.teacherName}" dalam jadual.`);
+      memberSeen = true;
       if (before !== KP.canEdit + '|' + KP.isAdmin + '|' + KP.canRelief) { applyRoleUi(); restartLeaves(); redraw(); }
       setStatus('ok', KP.canEdit ? 'Disegerakkan' : 'Disegerakkan (paparan)');
       emit();
     }));
+    let prevMembers = null;
     unsubs.push(db.collection(`schools/${sid}/members`).onSnapshot(snap => {
       KP.members = snap.docs.map(d => d.data()).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      if (prevMembers && KP.isAdmin) {
+        KP.members.filter(m => !prevMembers[m.uid]).forEach(m => notify(m.status === 'pending'
+          ? `Permohonan menyertai sekolah: ${m.name} (${m.email}).` : `${m.name} telah menyertai sekolah.`));
+      }
+      prevMembers = Object.fromEntries(KP.members.map(m => [m.uid, m]));
       emit();
     }, err => console.warn('members:', err)));
     restartLeaves();
@@ -246,8 +349,18 @@
     KP.leavesReady = false;
     const col = db.collection(`schools/${KP.schoolId}/leave`);
     const q = KP.canEdit || KP.canRelief ? col : col.where('teacherUid', '==', user.uid);
+    let prev = null;
     leaveUnsub = q.onSnapshot(snap => {
       KP.leaves = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      if (prev) {
+        const fmtD = d => (d || '').split('-').reverse().join('/');
+        KP.leaves.filter(l => !prev[l.id] && l.requestedBy !== user.uid)
+          .forEach(l => notify(`Cuti baharu: ${l.teacherName} · ${l.reason} · ${fmtD(l.date)}${l.dateTo && l.dateTo !== l.date ? ' – ' + fmtD(l.dateTo) : ''} (oleh ${l.requestedByName || 'guru'}).`));
+        const now = new Set(KP.leaves.map(l => l.id));
+        Object.values(prev).filter(l => !now.has(l.id) && !KP.ownDeletes.has(l.id))
+          .forEach(l => notify(`Rekod cuti dipadam: ${l.teacherName} · ${fmtD(l.date)}.`));
+      }
+      prev = Object.fromEntries(KP.leaves.map(l => [l.id, l]));
       KP.leavesReady = true;
       emit();
       if (currentStep === 3 && typeof renderReliefView === 'function') redraw();
@@ -364,6 +477,7 @@
       docRef = db.doc(`schools/${KP.schoolId}/data/main`);
       reliefRef = db.doc(`schools/${KP.schoolId}/data/relief`);
       applyRoleUi();
+      loadNotes();
       subscribeTeam();
       subscribeRelief();
       subscribeData();

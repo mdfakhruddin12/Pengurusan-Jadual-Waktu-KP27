@@ -22,7 +22,7 @@
   ];
   const HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
   const BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
-  const UI = { date: null, tab: 'list', month: null, settings: false };
+  const UI = { date: null, tab: 'avail', month: null, settings: false };
 
   /* ---------- utiliti ---------- */
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -352,6 +352,61 @@
         <pre id="reliefWaText" class="whitespace-pre-wrap text-xs text-slate-700 font-mono bg-white border border-slate-200 rounded-lg p-3 max-h-72 overflow-auto">${esc(message(ctx))}</pre></div>`;
   }
 
+  /** Ketersediaan: waktu guru tidak hadir (lajur) x semua guru (baris); klik "Kosong" untuk memilih guru ganti. */
+  function availTab(ctx) {
+    if (!ctx.dayKey) return empty('Tarikh ini hujung minggu. Pilih hari Isnin hingga Jumaat.');
+    if (!absencesOn(ctx.date).length) return empty('Tiada guru tidak hadir pada tarikh ini. Cuti yang diisi guru akan muncul di sini secara automatik.');
+    const all = needs(ctx);
+    if (!all.length) return empty('Guru yang tidak hadir tiada kelas pada masa tersebut. Tiada relief diperlukan.');
+    const S = R().settings;
+    const recs = recordsOn(ctx.date);
+    const rel = Object.fromEntries(recs.map(r => [r.key, r]));
+    const absentNames = [...new Set(all.map(n => n.absent))];
+    const done = all.filter(n => rel[n.key]).length;
+    const legend = [['bg-emerald-50 text-emerald-700 border-emerald-300', 'Kosong (klik untuk pilih)'], ['bg-emerald-600 text-white border-emerald-600', 'Dipilih'],
+      ['bg-slate-50 text-slate-500 border-slate-200', 'Mengajar'], ['bg-amber-50 text-amber-800 border-amber-300', 'Relief lain'], ['bg-rose-50 text-rose-700 border-rose-200', 'Tidak hadir / had penuh']]
+      .map(([c, l]) => `<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold border ${c}">${l}</span>`).join('');
+    const status = (n, t, cands) => {
+      const r = rel[n.key];
+      if (r && r.reliefTeacher === t) return `<button type="button" data-ract="availPick" data-key="${esc(n.key)}" data-t="" title="Klik untuk batalkan" class="w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer">✓ Dipilih</button>`;
+      const c = cands.find(x => x.teacher === t);
+      if (c) return `<button type="button" data-ract="availPick" data-key="${esc(n.key)}" data-t="${esc(t)}" title="${esc(c.parts.map(p => p[0]).join(' · ') || 'Kosong')}" class="w-full px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer">Kosong<span class="block text-[10px] font-normal text-emerald-600">skor ${c.score}</span></button>`;
+      const box = (cls, text) => `<div class="px-1.5 py-1.5 rounded-lg text-[10px] leading-tight border ${cls}">${text}</div>`;
+      if (S.exclude.includes(t)) return box('bg-slate-50 text-slate-400 border-slate-200', 'Dikecualikan');
+      if (n.ivs.some(iv => absentAt(t, ctx.date, iv, true))) return box('bg-rose-50 text-rose-700 border-rose-200', 'Tidak hadir');
+      const teach = (ctx.P[t] || []).find(p => p.iv && p.iv.day === ctx.dayKey && n.ivs.some(iv => ovl(p.iv, iv)));
+      if (teach) return box('bg-slate-50 text-slate-500 border-slate-200', `${esc(classLabel(teach.streamKey, teach))}<br>${esc(teach.subjCode)}`);
+      const other = recs.find(r => r.key !== n.key && r.reliefTeacher === t && r.ivs.some(x => n.ivs.some(iv => ovl(x, iv))));
+      if (other) return box('bg-amber-50 text-amber-800 border-amber-300', `Relief ${esc(other.classes)}`);
+      return box('bg-rose-50 text-rose-700 border-rose-200', 'Had relief penuh');
+    };
+    const blocks = absentNames.map(a => {
+      const list = all.filter(n => n.absent === a);
+      const abs = list[0].absence;
+      const cands = list.map(n => candidates(ctx, n));
+      const free = t => cands.reduce((k, cs) => k + (cs.some(c => c.teacher === t) ? 1 : 0), 0);
+      const best = t => Math.max(-1e9, ...cands.map(cs => (cs.find(c => c.teacher === t) || { score: -1e9 }).score));
+      const rows = (appData.teachers || []).filter(t => t !== a)
+        .sort((x, y) => free(y) - free(x) || best(y) - best(x) || x.localeCompare(y));
+      const head = list.map(n => {
+        const r = rel[n.key];
+        const who = r ? (r.reliefTeacher ? `<div class="mt-1 text-[10px] font-bold text-emerald-700">→ ${esc(r.reliefTeacher)}</div>` : `<div class="mt-1 text-[10px] font-bold text-violet-700">Gabung ${esc(r.merge.name)}</div>`) : '<div class="mt-1 text-[10px] font-bold text-amber-700">Belum diagih</div>';
+        return `<th class="p-2 align-top text-left min-w-[120px] border-l border-slate-200 ${r ? 'bg-emerald-50/60' : 'bg-amber-50/60'}"><div class="text-xs font-bold text-slate-900">${n.time}</div><div class="text-[11px] font-semibold text-slate-700">${esc(n.classes)}</div><div class="text-[11px] text-slate-500">${esc(n.subj)}</div>${who}</th>`;
+      }).join('');
+      const body = rows.map(t => `<tr class="border-t border-slate-100"><td class="p-2 pr-3 text-xs font-semibold text-slate-800 whitespace-nowrap sticky left-0 bg-white">${esc(t)}<span class="block text-[10px] font-normal text-slate-400">${free(t)}/${list.length} waktu kosong</span></td>
+        ${list.map((n, i) => `<td class="p-1.5 border-l border-slate-100 align-middle">${status(n, t, cands[i])}</td>`).join('')}</tr>`).join('');
+      return `<div class="rounded-xl border border-slate-200 overflow-hidden">
+        <div class="px-4 py-2.5 bg-rose-50 border-b border-rose-100 flex flex-wrap items-center gap-2"><span class="font-bold text-sm text-rose-800">${esc(a)}</span>
+          <span class="text-xs text-rose-700">${esc(abs ? abs.reason : '')} · ${abs ? absWhen(abs) : ''}</span><span class="flex-1"></span><span class="text-xs text-slate-600">${list.length} waktu perlu diganti</span></div>
+        <div class="overflow-x-auto"><table class="text-sm w-full"><thead><tr><th class="p-2 text-left text-[11px] text-slate-500 sticky left-0 bg-white">Guru</th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+    }).join('');
+    return `<div class="flex flex-wrap items-center gap-2 mb-3"><span class="text-sm text-slate-600"><b>${all.length}</b> waktu perlu diganti · <b>${done}</b> sudah diagih · <b>${all.length - done}</b> belum</span><span class="flex-1"></span>
+        ${btn('clear', ic('eraser') + ' Kosongkan', 'danger')}${btn('auto', ic('sparkles') + ' Agih Automatik', 'ai')}</div>
+      <div class="flex flex-wrap gap-1.5 mb-3">${legend}</div>
+      <div class="space-y-4">${blocks}</div>
+      <p class="text-[11px] text-slate-500 mt-3">Guru disusun ikut bilangan waktu kosong, kemudian skor (subjek sama, mengajar kelas ini, kesaksamaan). Gabung kelas dan mesej WhatsApp ada di tab <b>Senarai Relief</b>.</p>`;
+  }
+
   function gridTab(ctx) {
     if (!ctx.dayKey) return empty('Tarikh ini hujung minggu.');
     const rel = recordsOn(ctx.date);
@@ -419,8 +474,8 @@
     UI.month = UI.month || UI.date.slice(0, 7);
     const ctx = makeCtx(UI.date);
     if (sync(ctx)) save();
-    const tabs = [['list', 'Senarai Relief'], ['grid', 'Semua Guru'], ['stats', 'Statistik Kesaksamaan']];
-    const body = UI.tab === 'list' ? listTab(ctx) : UI.tab === 'grid' ? gridTab(ctx) : statsTab();
+    const tabs = [['avail', 'Guru Kosong'], ['list', 'Senarai Relief'], ['grid', 'Semua Guru'], ['stats', 'Statistik Kesaksamaan']];
+    const body = UI.tab === 'avail' ? availTab(ctx) : UI.tab === 'list' ? listTab(ctx) : UI.tab === 'grid' ? gridTab(ctx) : statsTab();
     view.innerHTML = `
       <section class="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-900 text-white rounded-2xl shadow-card p-5 flex flex-col md:flex-row md:items-center gap-4">
         <div class="flex-1"><h2 class="font-display font-bold text-lg">Relief Guru</h2>
@@ -500,6 +555,13 @@
         for (let d = a.date; d <= (a.dateTo || a.date); d = addDays(d, 1)) sync(makeCtx(d));
         rerender('Rekod ketidakhadiran dipadam.', 'info');
       });
+    },
+    availPick: el => {
+      const n = needByKey(el.dataset.key);
+      if (!n) return;
+      const t = el.dataset.t || null;
+      assign(n, t ? { teacher: t } : {});
+      rerender(t ? `${t} menggantikan ${n.absent} (${n.time}, ${n.classes}).` : 'Pilihan guru ganti dibatalkan.', t ? 'success' : 'info');
     },
     auto: () => {
       const res = auto(makeCtx(UI.date));
