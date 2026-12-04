@@ -1,50 +1,353 @@
 <!doctype html>
-<html lang="ms">
+<html lang="ms" data-lang="ms">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jadual KP2027 Pendidikan Khas · Log Masuk</title>
+  <title>Jadual KP2027 Pendidikan Khas · Jadual, Relief &amp; Cuti Guru PPKI</title>
+  <meta name="description" content="Jadual waktu, relief dan cuti guru PPKI dalam satu tempat. Percuma untuk sekolah menengah Pendidikan Khas.">
+  <script>
+    (function () {
+      var d = document.documentElement, lang = 'ms', theme = null;
+      try { lang = localStorage.getItem('kp2027_lang') || 'ms'; theme = localStorage.getItem('kp2027_theme'); } catch (e) {}
+      if (theme !== 'dark' && theme !== 'light') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      d.setAttribute('data-lang', lang); d.lang = lang; d.setAttribute('data-theme', theme);
+      d.classList.toggle('dark', theme === 'dark');
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>
-    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'] } } } };
+    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'] } } } };
+  </script>
+  <link rel="stylesheet" href="landing.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+    {"@type":"Question","name":"Adakah Jadual KP2027 percuma?","acceptedAnswer":{"@type":"Answer","text":"Ya. Buat masa ini semua ciri percuma untuk setiap sekolah."}},
+    {"@type":"Question","name":"Adakah data sekolah saya selamat?","acceptedAnswer":{"@type":"Answer","text":"Setiap sekolah mempunyai data sendiri. Hanya ahli sekolah yang aktif boleh membacanya, dan hanya Pentadbir serta Pembuat Jadual boleh mengubah jadual."}},
+    {"@type":"Question","name":"Adakah cuti perlu diluluskan?","acceptedAnswer":{"@type":"Answer","text":"Tidak. Borang cuti terus masuk ke Relief Guru, dan Guru Relief nampak waktu guru yang tidak hadir dengan segera."}},
+    {"@type":"Question","name":"Bolehkah saya guna telefon?","acceptedAnswer":{"@type":"Answer","text":"Boleh. Laman ini berfungsi dalam pelayar telefon, tablet dan komputer tanpa memasang aplikasi."}},
+    {"@type":"Question","name":"Bolehkah saya pindahkan jadual sedia ada?","acceptedAnswer":{"@type":"Answer","text":"Boleh. Eksport fail sandaran JSON daripada akaun lama dan import ke sekolah baharu."}},
+    {"@type":"Question","name":"Bagaimana jika guru tiada kod sekolah?","acceptedAnswer":{"@type":"Answer","text":"GPK Pendidikan Khas boleh menjemput guru melalui e-mel. Guru itu terus menyertai sekolah apabila mendaftar dengan e-mel tersebut."}}
+  ]}
   </script>
 </head>
 <body class="min-h-screen bg-slate-50 font-sans text-slate-800">
-  <header class="max-w-6xl mx-auto px-5 py-5 flex items-center gap-3">
-    <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center"><i data-lucide="calendar-range" class="w-5 h-5"></i></div>
-    <div>
-      <div class="font-display font-extrabold text-slate-900 leading-tight">Jadual KP2027</div>
-      <div class="text-xs text-slate-500">Pendidikan Khas Sekolah Menengah</div>
+  <!-- ===== Header melekit ===== -->
+  <header id="siteHeader" class="sticky top-0 z-40 bg-slate-50/85 backdrop-blur border-b border-transparent transition-colors">
+    <div class="max-w-6xl mx-auto px-5 py-3 flex items-center gap-3">
+      <a href="#" class="flex items-center gap-3 shrink-0" aria-label="Jadual KP2027">
+        <span class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center"><i data-lucide="calendar-range" class="w-5 h-5"></i></span>
+        <span class="hidden sm:block">
+          <span class="block font-display font-extrabold text-slate-900 leading-tight">Jadual KP2027</span>
+          <span class="block text-xs text-slate-500"><span class="ms">Pendidikan Khas Sekolah Menengah</span><span class="en">Secondary Special Education</span></span>
+        </span>
+      </a>
+      <nav class="hidden xl:flex items-center gap-1 ml-4 text-sm font-semibold text-slate-600 whitespace-nowrap" aria-label="Utama">
+        <a href="#ciri" class="nav-a"><span class="ms">Ciri</span><span class="en">Features</span></a>
+        <a href="#langkah" class="nav-a"><span class="ms">Cara Guna</span><span class="en">How it works</span></a>
+        <a href="#peranan" class="nav-a"><span class="ms">Peranan</span><span class="en">Roles</span></a>
+        <a href="#ulasan" class="nav-a"><span class="ms">Ulasan</span><span class="en">Reviews</span></a>
+        <a href="#soalan" class="nav-a"><span class="ms">Soalan</span><span class="en">FAQ</span></a>
+        <a href="panduan.html" class="nav-a"><span class="ms">Panduan</span><span class="en">Guide</span></a>
+      </nav>
+      <span class="flex-1"></span>
+      <div class="seg" role="group" aria-label="Bahasa / Language">
+        <button type="button" data-set-lang="ms">BM</button><button type="button" data-set-lang="en">EN</button>
+      </div>
+      <button type="button" data-toggle-theme class="icon-btn" title="Mod terang / gelap"><i data-lucide="moon" class="w-4 h-4 th-dark"></i><i data-lucide="sun" class="w-4 h-4 th-light"></i></button>
+      <button type="button" data-goto="login" class="hidden sm:inline-flex whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:text-blue-700 cursor-pointer"><span class="ms">Log Masuk</span><span class="en">Log in</span></button>
+      <button type="button" data-goto="register" class="inline-flex whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"><span class="ms">Daftar</span><span class="en">Sign up</span></button>
+      <button type="button" id="navToggle" class="xl:hidden icon-btn" aria-expanded="false" aria-controls="mobileNav" title="Menu"><i data-lucide="menu" class="w-4 h-4"></i></button>
     </div>
-    <span class="flex-1"></span>
-    <a href="panduan.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-700"><i data-lucide="book-open" class="w-3.5 h-3.5"></i>Panduan / Guide</a>
+    <nav id="mobileNav" class="hidden xl:hidden border-t border-slate-200 bg-white px-5 py-3 grid grid-cols-2 gap-1 text-sm font-semibold text-slate-700">
+      <a href="#ciri" class="nav-a"><span class="ms">Ciri</span><span class="en">Features</span></a>
+      <a href="#langkah" class="nav-a"><span class="ms">Cara Guna</span><span class="en">How it works</span></a>
+      <a href="#peranan" class="nav-a"><span class="ms">Peranan</span><span class="en">Roles</span></a>
+      <a href="#ulasan" class="nav-a"><span class="ms">Ulasan</span><span class="en">Reviews</span></a>
+      <a href="#soalan" class="nav-a"><span class="ms">Soalan</span><span class="en">FAQ</span></a>
+      <a href="panduan.html" class="nav-a"><span class="ms">Panduan</span><span class="en">Guide</span></a>
+    </nav>
   </header>
 
-  <main class="max-w-6xl mx-auto px-5 pb-12 grid lg:grid-cols-2 gap-10 items-start">
-    <section class="pt-4 lg:pt-10">
-      <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">Kefungsian Rendah &amp; Sederhana</span>
-      <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 mt-4 leading-tight">Jadual waktu, relief &amp; cuti guru PPKI dalam satu tempat.</h1>
-      <p class="text-slate-600 mt-4 leading-relaxed">Setiap sekolah ada data sendiri. GPK Pendidikan Khas mengurus pasukan, Pembuat Jadual menyusun jadual, Guru Relief mengagih guru ganti, dan guru mengisi borang cuti secara dalam talian.</p>
-      <ul class="mt-6 space-y-3 text-sm">
-        <li class="flex gap-3"><span class="w-8 h-8 shrink-0 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="shield-check" class="w-4 h-4"></i></span><span><b>Pentadbir (GPK Pendidikan Khas)</b><br><span class="text-slate-500">Daftar sekolah, jemput guru, tanda guru PPKI, lantik Pembuat Jadual &amp; Guru Relief.</span></span></li>
-        <li class="flex gap-3"><span class="w-8 h-8 shrink-0 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="repeat" class="w-4 h-4"></i></span><span><b>Pembuat Jadual &amp; Guru Relief</b><br><span class="text-slate-500">Susun jadual KR &amp; KS; rekod ketidakhadiran dan agih guru ganti.</span></span></li>
-        <li class="flex gap-3"><span class="w-8 h-8 shrink-0 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="user-round" class="w-4 h-4"></i></span><span><b>Guru</b><br><span class="text-slate-500">Lihat jadual dan isi borang cuti. Sertai sekolah dengan kod atau jemputan e-mel daripada GPK.</span></span></li>
-      </ul>
+  <main>
+    <!-- ===== Hero + kad log masuk ===== -->
+    <section class="max-w-6xl mx-auto px-5 pt-8 pb-14 grid lg:grid-cols-2 gap-10 items-start">
+      <div class="pt-2 lg:pt-8">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200"><i data-lucide="sparkles" class="w-3 h-3"></i><span class="ms">Kefungsian Rendah &amp; Sederhana</span><span class="en">Low &amp; Moderate Functioning</span></span>
+        <h1 class="font-display font-extrabold text-4xl sm:text-5xl text-slate-900 mt-5 leading-[1.1]">
+          <span class="ms">Urus</span><span class="en">Manage</span>
+          <span class="rotator" data-words-ms="jadual waktu|relief guru|borang cuti|slip relief" data-words-en="timetables|relief duty|leave forms|relief slips"><span class="rot-word">jadual waktu</span></span><br>
+          <span class="ms">guru PPKI dalam satu tempat.</span><span class="en">for SEN teachers in one place.</span>
+        </h1>
+        <p class="text-slate-600 mt-5 leading-relaxed text-[15px]">
+          <span class="ms">GPK Pendidikan Khas mengurus pasukan, Pembuat Jadual menyusun jadual, Guru Relief mengagih guru ganti, dan guru mengisi borang cuti dalam talian. Setiap sekolah ada data sendiri.</span>
+          <span class="en">The Special Education senior assistant manages the team, Timetable Makers build the timetable, Relief Teachers assign substitutes, and teachers apply for leave online. Each school keeps its own data.</span>
+        </p>
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <button type="button" data-goto="register" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-600/20 cursor-pointer"><i data-lucide="school" class="w-4 h-4"></i><span class="ms">Daftar sekolah anda</span><span class="en">Register your school</span></button>
+          <a href="#langkah" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-white border border-slate-200 text-slate-700 hover:border-blue-300"><i data-lucide="play-circle" class="w-4 h-4"></i><span class="ms">Lihat cara guna</span><span class="en">See how it works</span></a>
+        </div>
+        <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500">
+          <span class="inline-flex items-center gap-1.5"><i data-lucide="badge-check" class="w-4 h-4 text-emerald-600"></i><span class="ms">Percuma</span><span class="en">Free</span></span>
+          <span class="inline-flex items-center gap-1.5"><i data-lucide="smartphone" class="w-4 h-4 text-emerald-600"></i><span class="ms">Telefon &amp; komputer</span><span class="en">Phone &amp; desktop</span></span>
+          <span class="inline-flex items-center gap-1.5"><i data-lucide="lock" class="w-4 h-4 text-emerald-600"></i><span class="ms">Data per sekolah</span><span class="en">Data per school</span></span>
+          <a id="heroRating" href="#ulasan" class="hidden items-center gap-1.5 font-semibold text-slate-700"></a>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xl p-6 sm:p-8 scroll-mt-24" id="authCard">
+        <div class="text-sm text-slate-500">Memuat…</div>
+      </div>
     </section>
 
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-xl p-6 sm:p-8" id="authCard">
-      <div class="text-sm text-slate-500">Memuat…</div>
+    <!-- ===== Paparan aplikasi (karusel) ===== -->
+    <section class="bg-white border-y border-slate-200">
+      <div class="max-w-6xl mx-auto px-5 py-14 grid lg:grid-cols-5 gap-10 items-center">
+        <div class="lg:col-span-2">
+          <h2 class="sec-h"><span class="ms">Lihat di dalam aplikasi.</span><span class="en">A look inside the app.</span></h2>
+          <p class="sec-p"><span class="ms">Satu laman untuk semua kerja jadual. Pilih skrin untuk melihatnya.</span><span class="en">One site for all timetable work. Pick a screen to view it.</span></p>
+          <div class="mt-5 grid grid-cols-2 gap-2" id="shotTabs">
+            <button type="button" class="shot-tab" data-shot="0"><i data-lucide="calendar-days" class="w-4 h-4"></i><span class="ms">Jadual Guru</span><span class="en">Teacher timetable</span></button>
+            <button type="button" class="shot-tab" data-shot="1"><i data-lucide="user-search" class="w-4 h-4"></i><span class="ms">Guru Kosong</span><span class="en">Free teachers</span></button>
+            <button type="button" class="shot-tab" data-shot="2"><i data-lucide="calendar-x" class="w-4 h-4"></i><span class="ms">Borang Cuti</span><span class="en">Leave form</span></button>
+            <button type="button" class="shot-tab" data-shot="3"><i data-lucide="file-text" class="w-4 h-4"></i><span class="ms">Slip Relief</span><span class="en">Relief slip</span></button>
+          </div>
+        </div>
+        <div class="lg:col-span-3">
+          <div class="shot-stack" id="shotStack" aria-live="polite">
+            <!-- 0: Jadual Guru -->
+            <figure class="shot" data-i="0">
+              <div class="shot-bar"><i></i><i></i><i></i><span>Jadual KP2027 › Jadual Guru</span></div>
+              <div class="p-4">
+                <div class="flex items-center justify-between mb-3"><b class="text-sm text-slate-900">PN. AISYAH (AIS)</b><span class="chip">KR · 24 <span class="ms">waktu</span><span class="en">periods</span></span></div>
+                <div class="mock-grid" style="--cols:7">
+                  <span class="h"></span><span class="h">1</span><span class="h">2</span><span class="h">3</span><span class="h">4</span><span class="h">5</span><span class="h">6</span>
+                  <span class="h">ISN</span><span class="c b">PK</span><span class="c b">PK</span><span class="c"></span><span class="c a">KAV</span><span class="c a">KAV</span><span class="c"></span>
+                  <span class="h">SEL</span><span class="c"></span><span class="c e">BM</span><span class="c e">BM</span><span class="c"></span><span class="c b">PK</span><span class="c"></span>
+                  <span class="h">RAB</span><span class="c v">P.KAR</span><span class="c"></span><span class="c a">KAV</span><span class="c a">KAV</span><span class="c"></span><span class="c e">BM</span>
+                  <span class="h">KHA</span><span class="c"></span><span class="c b">PK</span><span class="c"></span><span class="c v">P.KAR</span><span class="c v">P.KAR</span><span class="c"></span>
+                  <span class="h">JUM</span><span class="c e">BM</span><span class="c e">BM</span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
+                </div>
+              </div>
+            </figure>
+            <!-- 1: Guru Kosong -->
+            <figure class="shot" data-i="1">
+              <div class="shot-bar"><i></i><i></i><i></i><span>Jadual KP2027 › Relief › Guru Kosong</span></div>
+              <div class="p-4">
+                <div class="flex items-center justify-between mb-3"><b class="text-sm text-slate-900"><span class="ms">Tidak hadir:</span><span class="en">Absent:</span> EN. HAFIZ</b><span class="chip rose">3 <span class="ms">waktu</span><span class="en">periods</span></span></div>
+                <div class="mock-grid" style="--cols:4">
+                  <span class="h"></span><span class="h">W2 · 4KR</span><span class="h">W4 · 5KS</span><span class="h">W6 · 2KR</span>
+                  <span class="h">AIS</span><span class="c ok">✓ <span class="ms">Dipilih</span><span class="en">Chosen</span></span><span class="c">—</span><span class="c free"><span class="ms">Kosong</span><span class="en">Free</span></span>
+                  <span class="h">ROS</span><span class="c">—</span><span class="c free"><span class="ms">Kosong</span><span class="en">Free</span></span><span class="c ok">✓ <span class="ms">Dipilih</span><span class="en">Chosen</span></span>
+                  <span class="h">ZUL</span><span class="c free"><span class="ms">Kosong</span><span class="en">Free</span></span><span class="c ok">✓ <span class="ms">Dipilih</span><span class="en">Chosen</span></span><span class="c">—</span>
+                  <span class="h">MAR</span><span class="c">—</span><span class="c">—</span><span class="c full"><span class="ms">Had penuh</span><span class="en">At limit</span></span>
+                </div>
+              </div>
+            </figure>
+            <!-- 2: Borang Cuti -->
+            <figure class="shot" data-i="2">
+              <div class="shot-bar"><i></i><i></i><i></i><span>Jadual KP2027 › Cuti</span></div>
+              <div class="p-4 space-y-2.5 text-xs">
+                <div class="mock-field"><span class="ms">Tarikh</span><span class="en">Date</span><b>12/03/2027 – 13/03/2027</b></div>
+                <div class="mock-field"><span class="ms">Waktu</span><span class="en">Periods</span><b>1 – 8 (<span class="ms">sehari penuh</span><span class="en">full day</span>)</b></div>
+                <div class="mock-field"><span class="ms">Sebab</span><span class="en">Reason</span><b><span class="ms">Kursus</span><span class="en">Course</span></b></div>
+                <div class="flex items-center gap-2 pt-1"><span class="mock-btn"><span class="ms">Hantar</span><span class="en">Submit</span></span><span class="text-emerald-600 font-semibold">✓ <span class="ms">Terus masuk ke Relief Guru</span><span class="en">Goes straight to Relief</span></span></div>
+              </div>
+            </figure>
+            <!-- 3: Slip Relief -->
+            <figure class="shot" data-i="3">
+              <div class="shot-bar"><i></i><i></i><i></i><span>Slip Relief · A4</span></div>
+              <div class="p-4">
+                <div class="text-center"><b class="text-[11px] tracking-wide text-slate-900">JADUAL GURU GANTI (RELIEF)</b><div class="text-[10px] text-slate-500">Isnin, 12 Mac 2027</div></div>
+                <div class="grid grid-cols-4 gap-1.5 my-3 text-center">
+                  <span class="stat"><b>2</b><span class="ms">Tidak hadir</span><span class="en">Absent</span></span><span class="stat"><b>9</b><span class="ms">Waktu</span><span class="en">Periods</span></span><span class="stat"><b>8</b><span class="ms">Diganti</span><span class="en">Covered</span></span><span class="stat"><b>1</b><span class="ms">Belum</span><span class="en">Open</span></span>
+                </div>
+                <div class="mock-grid" style="--cols:4">
+                  <span class="h">W</span><span class="h"><span class="ms">Kelas</span><span class="en">Class</span></span><span class="h"><span class="ms">Guru Ganti</span><span class="en">Substitute</span></span><span class="h">T/T</span>
+                  <span class="c">2</span><span class="c">4KR</span><span class="c">AIS</span><span class="c"></span>
+                  <span class="c">4</span><span class="c">5KS</span><span class="c">ZUL</span><span class="c"></span>
+                  <span class="c">6</span><span class="c">2KR</span><span class="c">ROS</span><span class="c"></span>
+                </div>
+              </div>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Tanpa ... ===== -->
+    <section class="max-w-6xl mx-auto px-5 py-16" id="ciri">
+      <h2 class="sec-h text-center"><span class="ms">Tiada Excel. Tiada kejar di WhatsApp.</span><span class="en">No spreadsheets. No chasing on WhatsApp.</span></h2>
+      <p class="sec-p text-center max-w-2xl mx-auto"><span class="ms">Kerja jadual dan relief biasanya bertabur di fail, kumpulan sembang dan kertas. Di sini semuanya di satu tempat.</span><span class="en">Timetable and relief work usually lives in files, chat groups and paper. Here it all sits in one place.</span></p>
+      <div class="mt-10 grid md:grid-cols-3 gap-5">
+        <div class="card"><span class="ic bg-blue-50 text-blue-600"><i data-lucide="file-spreadsheet" class="w-5 h-5"></i></span><h3><span class="ms">Tiada fail Excel berselerak</span><span class="en">No scattered spreadsheets</span></h3><p><span class="ms">Jadual KR &amp; KS disusun dalam satu laman. Semua guru nampak versi terkini serta-merta.</span><span class="en">KR &amp; KS timetables live on one site. Every teacher sees the latest version at once.</span></p></div>
+        <div class="card"><span class="ic bg-emerald-50 text-emerald-600"><i data-lucide="message-circle-off" class="w-5 h-5"></i></span><h3><span class="ms">Tiada kejar guru ganti</span><span class="en">No chasing substitutes</span></h3><p><span class="ms">Borang cuti terus masuk ke Relief Guru. Guru Relief nampak siapa kosong pada setiap waktu.</span><span class="en">Leave forms go straight to Relief. Relief Teachers see who is free in every period.</span></p></div>
+        <div class="card"><span class="ic bg-amber-50 text-amber-600"><i data-lucide="pen-off" class="w-5 h-5"></i></span><h3><span class="ms">Tiada slip tulis tangan</span><span class="en">No handwritten slips</span></h3><p><span class="ms">Slip relief A4 siap dengan waktu, kelas, guru ganti dan ruang tandatangan. Cetak satu klik.</span><span class="en">An A4 relief slip with periods, classes, substitutes and signature space. One click to print.</span></p></div>
+      </div>
+    </section>
+
+    <!-- ===== 3 langkah (tab automatik) ===== -->
+    <section class="bg-white border-y border-slate-200" id="langkah">
+      <div class="max-w-6xl mx-auto px-5 py-16">
+        <h2 class="sec-h"><span class="ms">Tiga langkah untuk bermula.</span><span class="en">Three steps to get started.</span></h2>
+        <p class="sec-p"><span class="ms">Daftar sekolah, jemput pasukan, dan jadual serta relief terus berjalan.</span><span class="en">Register the school, invite the team, and the timetable and relief run from there.</span></p>
+        <div class="mt-8 grid lg:grid-cols-2 gap-8 items-stretch" data-how>
+          <div class="space-y-3" role="tablist">
+            <button type="button" role="tab" class="how-tab"><span class="num">1</span><span><b><span class="ms">Daftar sekolah</span><span class="en">Register the school</span></b><span class="d"><span class="ms">GPK Pendidikan Khas daftar akaun, sahkan e-mel, dan pilih "Daftar sekolah baharu". Anda terus menjadi Pentadbir dan mendapat kod sekolah 6 aksara.</span><span class="en">The Special Education senior assistant signs up, verifies the e-mail and picks "Register new school". You become the Admin and get a 6-character school code.</span></span></span><span class="prog"></span></button>
+            <button type="button" role="tab" class="how-tab"><span class="num">2</span><span><b><span class="ms">Jemput pasukan</span><span class="en">Invite the team</span></b><span class="d"><span class="ms">Kongsi kod sekolah atau jemput guru melalui e-mel. Luluskan guru, tanda guru PPKI, dan lantik Pembuat Jadual serta Guru Relief.</span><span class="en">Share the school code or invite teachers by e-mail. Approve teachers, mark SEN teachers, and appoint Timetable Makers and Relief Teachers.</span></span></span><span class="prog"></span></button>
+            <button type="button" role="tab" class="how-tab"><span class="num">3</span><span><b><span class="ms">Jadual &amp; relief berjalan</span><span class="en">Timetable &amp; relief run</span></b><span class="d"><span class="ms">Pembuat Jadual susun jadual KR &amp; KS. Guru isi borang cuti, Guru Relief pilih guru kosong dan cetak slip relief.</span><span class="en">Timetable Makers build the KR &amp; KS timetable. Teachers apply for leave, Relief Teachers pick free teachers and print the relief slip.</span></span></span><span class="prog"></span></button>
+          </div>
+          <div class="how-panels">
+            <div class="how-panel">
+              <div class="shot-bar"><i></i><i></i><i></i><span><span class="ms">Daftar sekolah baharu</span><span class="en">Register new school</span></span></div>
+              <div class="p-5 space-y-3 text-sm">
+                <div class="mock-field"><span class="ms">Nama sekolah</span><span class="en">School name</span><b>SMK Taman Melati</b></div>
+                <span class="mock-btn"><span class="ms">Daftar Sekolah</span><span class="en">Register School</span></span>
+                <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-slate-700"><span class="ms">Kod sekolah anda:</span><span class="en">Your school code:</span> <b class="tracking-[0.3em] text-indigo-700 text-base">K7Q2MX</b></div>
+              </div>
+            </div>
+            <div class="how-panel">
+              <div class="shot-bar"><i></i><i></i><i></i><span><span class="ms">Pasukan</span><span class="en">Team</span></span></div>
+              <div class="p-5 space-y-2 text-xs">
+                <div class="mock-row"><b>Pn. Aisyah</b><span class="chip">PPKI</span><span class="chip blue"><span class="ms">Pembuat Jadual</span><span class="en">Timetable Maker</span></span></div>
+                <div class="mock-row"><b>En. Zulkifli</b><span class="chip">PPKI</span><span class="chip green">Guru Relief</span></div>
+                <div class="mock-row"><b>Cik Rosnah</b><span class="chip">PPKI</span></div>
+                <div class="mock-row"><b>cikgu.mariam@…</b><span class="chip amber"><span class="ms">Jemputan e-mel</span><span class="en">E-mail invite</span></span></div>
+              </div>
+            </div>
+            <div class="how-panel">
+              <div class="shot-bar"><i></i><i></i><i></i><span>Relief</span></div>
+              <div class="p-5 space-y-2 text-xs">
+                <div class="mock-row"><b>W2 · 4KR</b><span class="text-slate-500">EN. HAFIZ</span><span class="chip green">→ AIS</span></div>
+                <div class="mock-row"><b>W4 · 5KS</b><span class="text-slate-500">EN. HAFIZ</span><span class="chip green">→ ZUL</span></div>
+                <div class="mock-row"><b>W6 · 2KR</b><span class="text-slate-500">EN. HAFIZ</span><span class="chip green">→ ROS</span></div>
+                <span class="mock-btn mt-2"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span class="ms">Cetak slip</span><span class="en">Print slip</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Peranan ===== -->
+    <section class="max-w-6xl mx-auto px-5 py-16" id="peranan">
+      <h2 class="sec-h"><span class="ms">Dibina untuk setiap peranan.</span><span class="en">Built for every role.</span></h2>
+      <p class="sec-p"><span class="ms">Pilih peranan anda dan lihat apa yang anda boleh buat. Pembuat Jadual dan Guru Relief boleh dilantik kepada beberapa orang.</span><span class="en">Pick your role and see what you can do. Several people can be Timetable Makers and Relief Teachers.</span></p>
+      <div class="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <a href="panduan.html#pentadbir" class="card role"><span class="ic bg-indigo-50 text-indigo-600"><i data-lucide="shield-check" class="w-5 h-5"></i></span><h3><span class="ms">Pentadbir</span><span class="en">Admin</span></h3><p><span class="ms">GPK Pendidikan Khas. Daftar sekolah, jemput guru, lantik tugas, akses penuh.</span><span class="en">Special Education senior assistant. Registers the school, invites teachers, assigns duties, full access.</span></p><span class="more"><span class="ms">Baca panduan</span><span class="en">Read the guide</span> →</span></a>
+        <a href="panduan.html#peranan" class="card role"><span class="ic bg-blue-50 text-blue-600"><i data-lucide="calendar-cog" class="w-5 h-5"></i></span><h3><span class="ms">Pembuat Jadual</span><span class="en">Timetable Maker</span></h3><p><span class="ms">Susun jadual KR &amp; KS, tetapkan masa waktu sekolah, kod nama guru.</span><span class="en">Builds KR &amp; KS timetables, sets the school's period times and teacher codes.</span></p><span class="more"><span class="ms">Baca panduan</span><span class="en">Read the guide</span> →</span></a>
+        <a href="panduan.html#peranan" class="card role"><span class="ic bg-amber-50 text-amber-600"><i data-lucide="repeat" class="w-5 h-5"></i></span><h3>Guru Relief</h3><p><span class="ms">Lihat guru tidak hadir, pilih guru kosong, cetak slip relief.</span><span class="en">Sees absent teachers, picks free teachers, prints the relief slip.</span></p><span class="more"><span class="ms">Baca panduan</span><span class="en">Read the guide</span> →</span></a>
+        <a href="panduan.html#guru" class="card role"><span class="ic bg-emerald-50 text-emerald-600"><i data-lucide="user-round" class="w-5 h-5"></i></span><h3>Guru</h3><p><span class="ms">Lihat jadual sendiri dan isi borang cuti. Sertai dengan kod atau jemputan e-mel.</span><span class="en">Views their own timetable and applies for leave. Joins by code or e-mail invite.</span></p><span class="more"><span class="ms">Baca panduan</span><span class="en">Read the guide</span> →</span></a>
+      </div>
+    </section>
+
+    <!-- ===== Ciri ===== -->
+    <section class="bg-white border-y border-slate-200">
+      <div class="max-w-6xl mx-auto px-5 py-16">
+        <h2 class="sec-h"><span class="ms">Selepas cuti diisi, kerja relief jadi mudah.</span><span class="en">Once leave is in, relief work gets easy.</span></h2>
+        <p class="sec-p"><span class="ms">Ciri yang menjimatkan masa setiap pagi.</span><span class="en">Features that save time every morning.</span></p>
+        <div class="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="feat"><i data-lucide="user-search" class="w-5 h-5 text-blue-600"></i><h3><span class="ms">Guru Kosong</span><span class="en">Free teachers</span></h3><p><span class="ms">Setiap waktu guru tidak hadir dipadankan dengan guru yang kosong, disusun ikut beban relief.</span><span class="en">Each absent period is matched with free teachers, sorted by relief load.</span></p></div>
+          <div class="feat"><i data-lucide="bell-ring" class="w-5 h-5 text-blue-600"></i><h3><span class="ms">Notifikasi segera</span><span class="en">Instant notifications</span></h3><p><span class="ms">Pop-up apabila jadual berubah, cuti baharu masuk, atau anda dilantik sebagai guru ganti.</span><span class="en">A pop-up when the timetable changes, new leave arrives, or you are assigned as a substitute.</span></p></div>
+          <div class="feat"><i data-lucide="file-text" class="w-5 h-5 text-blue-600"></i><h3><span class="ms">Slip relief A4</span><span class="en">A4 relief slip</span></h3><p><span class="ms">Statistik hari ini, jadual guru ganti, nota dan ruang tandatangan.</span><span class="en">Today's stats, substitute table, notes and signature space.</span></p></div>
+          <div class="feat"><i data-lucide="clock" class="w-5 h-5 text-blue-600"></i><h3><span class="ms">Masa waktu sendiri</span><span class="en">Your own period times</span></h3><p><span class="ms">Setiap sekolah boleh tetapkan masa mula, tempoh waktu dan rehat sendiri.</span><span class="en">Each school sets its own start time, period length and recess.</span></p></div>
+          <div class="feat"><i data-lucide="tag" class="w-5 h-5 text-blue-600"></i><h3><span class="ms">Kod nama guru</span><span class="en">Teacher name codes</span></h3><p><span class="ms">Nama pendek dalam sel jadual supaya cetakan kemas dan mudah dibaca.</span><span class="en">Short names in timetable cells so prints stay neat and easy to read.</span></p></div>
+          <div class="feat"><i data-lucide="printer" class="w-5 h-5 text-blue-600"></i><h3><span class="ms">Cetak jadual</span><span class="en">Print timetables</span></h3><p><span class="ms">Jadual guru dan jadual kelas sedia dicetak, saiz tulisan dilaraskan secara automatik.</span><span class="en">Teacher and class timetables ready to print, with font sizes fitted automatically.</span></p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Aliran (gelap) ===== -->
+    <section class="bg-slate-900 text-slate-100">
+      <div class="max-w-6xl mx-auto px-5 py-16">
+        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white"><span class="ms">Dari borang cuti ke slip relief.</span><span class="en">From leave form to relief slip.</span></h2>
+        <p class="text-slate-400 mt-3 max-w-2xl"><span class="ms">Tiada kelulusan, tiada salin tampal. Data mengalir sendiri antara peranan.</span><span class="en">No approvals, no copy and paste. Data flows between roles on its own.</span></p>
+        <ol class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4 flow">
+          <li><span class="n">1</span><h3><span class="ms">Guru isi cuti</span><span class="en">Teacher applies for leave</span></h3><p><span class="ms">Tarikh, waktu dan sebab. Terus disimpan.</span><span class="en">Date, periods and reason. Saved at once.</span></p></li>
+          <li><span class="n">2</span><h3><span class="ms">Guru Relief nampak</span><span class="en">Relief Teacher sees it</span></h3><p><span class="ms">Waktu guru itu pada hari tersebut muncul sendiri.</span><span class="en">That teacher's periods for the day appear on their own.</span></p></li>
+          <li><span class="n">3</span><h3><span class="ms">Pilih guru kosong</span><span class="en">Pick a free teacher</span></h3><p><span class="ms">Satu klik pada sel "Kosong" bagi setiap waktu.</span><span class="en">One click on a "Free" cell for each period.</span></p></li>
+          <li><span class="n">4</span><h3><span class="ms">Slip &amp; notifikasi</span><span class="en">Slip &amp; notification</span></h3><p><span class="ms">Guru ganti dimaklumkan; slip sedia dicetak.</span><span class="en">Substitutes are notified; the slip is ready to print.</span></p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ===== Ulasan ===== -->
+    <section class="max-w-6xl mx-auto px-5 py-16" id="ulasan">
+      <div class="flex flex-wrap items-end gap-4">
+        <div class="flex-1 min-w-[16rem]">
+          <h2 class="sec-h"><span class="ms">Kata guru yang menggunakannya.</span><span class="en">What teachers who use it say.</span></h2>
+          <p class="sec-p"><span class="ms">Ulasan sebenar daripada ahli sekolah yang berdaftar.</span><span class="en">Real reviews from registered school members.</span></p>
+        </div>
+        <a href="jadual-kp2027-pk.html#ulasan" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-white border border-slate-200 text-slate-700 hover:border-blue-300"><i data-lucide="pen-line" class="w-4 h-4"></i><span class="ms">Tulis ulasan</span><span class="en">Write a review</span></a>
+      </div>
+      <div id="reviewsSummary" class="mt-6"></div>
+      <div id="reviewsList" class="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="text-sm text-slate-500"><span class="ms">Memuat ulasan…</span><span class="en">Loading reviews…</span></div>
+      </div>
+    </section>
+
+    <!-- ===== Soalan ===== -->
+    <section class="bg-white border-y border-slate-200" id="soalan">
+      <div class="max-w-3xl mx-auto px-5 py-16">
+        <h2 class="sec-h text-center"><span class="ms">Soalan lazim</span><span class="en">Frequently asked questions</span></h2>
+        <div class="mt-8 space-y-3 faq">
+          <details><summary><span class="ms">Adakah Jadual KP2027 percuma?</span><span class="en">Is Jadual KP2027 free?</span></summary><p><span class="ms">Ya. Buat masa ini semua ciri percuma untuk setiap sekolah.</span><span class="en">Yes. For now every feature is free for every school.</span></p></details>
+          <details><summary><span class="ms">Adakah data sekolah saya selamat?</span><span class="en">Is my school's data safe?</span></summary><p><span class="ms">Setiap sekolah mempunyai data sendiri. Hanya ahli sekolah yang aktif boleh membacanya, dan hanya Pentadbir serta Pembuat Jadual boleh mengubah jadual.</span><span class="en">Each school has its own data. Only active members of the school can read it, and only Admins and Timetable Makers can change the timetable.</span></p></details>
+          <details><summary><span class="ms">Adakah cuti perlu diluluskan?</span><span class="en">Does leave need approval?</span></summary><p><span class="ms">Tidak. Borang cuti terus masuk ke Relief Guru, dan Guru Relief nampak waktu guru yang tidak hadir dengan segera.</span><span class="en">No. Leave forms go straight to Relief, and Relief Teachers see the absent teacher's periods at once.</span></p></details>
+          <details><summary><span class="ms">Bolehkah saya guna telefon?</span><span class="en">Can I use my phone?</span></summary><p><span class="ms">Boleh. Laman ini berfungsi dalam pelayar telefon, tablet dan komputer tanpa memasang aplikasi.</span><span class="en">Yes. The site works in phone, tablet and desktop browsers with nothing to install.</span></p></details>
+          <details><summary><span class="ms">Bolehkah saya pindahkan jadual sedia ada?</span><span class="en">Can I move an existing timetable?</span></summary><p><span class="ms">Boleh. Eksport fail sandaran JSON daripada akaun lama dan import ke sekolah baharu.</span><span class="en">Yes. Export a JSON backup from the old account and import it into the new school.</span></p></details>
+          <details><summary><span class="ms">Bagaimana jika guru tiada kod sekolah?</span><span class="en">What if a teacher has no school code?</span></summary><p><span class="ms">GPK Pendidikan Khas boleh menjemput guru melalui e-mel. Guru itu terus menyertai sekolah apabila mendaftar dengan e-mel tersebut.</span><span class="en">The senior assistant can invite the teacher by e-mail. The teacher joins the school as soon as they sign up with that e-mail.</span></p></details>
+        </div>
+        <p class="text-center text-sm text-slate-500 mt-6"><span class="ms">Ada soalan lain?</span><span class="en">More questions?</span> <a href="panduan.html#soalan" class="text-blue-600 font-semibold hover:underline"><span class="ms">Baca panduan penuh</span><span class="en">Read the full guide</span></a></p>
+      </div>
+    </section>
+
+    <!-- ===== CTA akhir ===== -->
+    <section class="max-w-6xl mx-auto px-5 py-16">
+      <div class="rounded-3xl bg-blue-600 text-white p-8 sm:p-12 text-center shadow-xl shadow-blue-600/20">
+        <h2 class="font-display font-extrabold text-2xl sm:text-3xl"><span class="ms">Sedia bila anda sedia.</span><span class="en">Ready when you are.</span></h2>
+        <p class="text-blue-100 mt-3 max-w-xl mx-auto"><span class="ms">Daftar sekolah hari ini, jemput pasukan anda, dan susun jadual minggu depan dalam satu tempat.</span><span class="en">Register your school today, invite your team, and plan next week's timetable in one place.</span></p>
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <button type="button" data-goto="register" class="px-5 py-3 rounded-xl text-sm font-bold bg-white text-blue-700 hover:bg-blue-50 cursor-pointer"><span class="ms">Daftar sekolah</span><span class="en">Register school</span></button>
+          <a href="panduan.html" class="px-5 py-3 rounded-xl text-sm font-bold bg-blue-700 text-white hover:bg-blue-800"><span class="ms">Baca panduan</span><span class="en">Read the guide</span></a>
+        </div>
+      </div>
     </section>
   </main>
+
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="max-w-6xl mx-auto px-5 py-10 grid sm:grid-cols-3 gap-8 text-sm">
+      <div>
+        <div class="flex items-center gap-2 font-display font-extrabold text-slate-900"><span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center"><i data-lucide="calendar-range" class="w-4 h-4"></i></span>Jadual KP2027</div>
+        <p class="text-slate-500 mt-3 text-xs leading-relaxed"><span class="ms">Jadual waktu, relief dan cuti guru Pendidikan Khas sekolah menengah.</span><span class="en">Timetables, relief and leave for secondary Special Education teachers.</span></p>
+      </div>
+      <div>
+        <div class="foot-h"><span class="ms">Laman</span><span class="en">Pages</span></div>
+        <a href="#ciri" class="foot-a"><span class="ms">Ciri</span><span class="en">Features</span></a>
+        <a href="#langkah" class="foot-a"><span class="ms">Cara guna</span><span class="en">How it works</span></a>
+        <a href="#ulasan" class="foot-a"><span class="ms">Ulasan</span><span class="en">Reviews</span></a>
+        <a href="#soalan" class="foot-a"><span class="ms">Soalan lazim</span><span class="en">FAQ</span></a>
+      </div>
+      <div>
+        <div class="foot-h"><span class="ms">Akaun</span><span class="en">Account</span></div>
+        <button type="button" data-goto="login" class="foot-a cursor-pointer"><span class="ms">Log masuk</span><span class="en">Log in</span></button>
+        <button type="button" data-goto="register" class="foot-a cursor-pointer"><span class="ms">Daftar</span><span class="en">Sign up</span></button>
+        <a href="panduan.html" class="foot-a"><span class="ms">Panduan pengguna</span><span class="en">User guide</span></a>
+      </div>
+    </div>
+    <div class="border-t border-slate-100 text-center text-xs text-slate-400 py-4">© 2026 Jadual KP2027 Pendidikan Khas</div>
+  </footer>
+
+  <a href="#" id="toTop" class="to-top" aria-label="Ke atas / Back to top"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="20" pathLength="100"/><circle class="bar" cx="22" cy="22" r="20" pathLength="100"/></svg><i data-lucide="arrow-up" class="w-4 h-4"></i></a>
 
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium"></div>
 
   <script src="firebase-config.js"></script>
   <script src="firebase-init.js"></script>
+  <script src="landing-ui.js"></script>
   <script src="landing.js"></script>
+  <script src="reviews.js"></script>
 </body>
 </html>

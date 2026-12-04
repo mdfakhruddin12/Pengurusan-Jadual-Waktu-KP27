@@ -13,6 +13,7 @@ rules_version = '2';
 //                                         status: 'active'|'pending', ppki, pembuatJadual, guruRelief, teacherName }
 //   schools/{s}/data/main            -> { data: JSON jadual (tanpa relief), updatedAt, updatedBy }
 //   schools/{s}/data/relief          -> { data: JSON appData.relief, updatedAt, updatedBy }
+//   reviews/{uid}                    -> ulasan awam { uid, name, role, schoolId, schoolName, rating, text, hidden, ... }
 //   schools/{s}/leave/{id}           -> cuti { teacherUid, teacherName, date, dateTo, from, to,
 //                                         reason, note, status: 'approved', requestedBy, ... }
 //
@@ -40,6 +41,29 @@ service cloud.firestore {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if verified() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['schoolId', 'name', 'email', 'updatedAt']);
+    }
+
+    // Ulasan awam (halaman utama). Hanya ahli sekolah yang aktif boleh menulis ulasan sendiri.
+    // Pemilik aplikasi menyembunyikan ulasan dengan hidden = true dalam Firebase Console.
+    function validReview() {
+      let r = request.resource.data;
+      return r.keys().hasOnly(['uid', 'name', 'role', 'schoolId', 'schoolName', 'rating', 'text', 'hidden', 'createdAt', 'updatedAt'])
+        && r.uid == request.auth.uid && isMember(r.schoolId)
+        && r.rating is int && r.rating >= 1 && r.rating <= 5
+        && r.text is string && r.text.size() >= 10 && r.text.size() <= 600
+        && r.name is string && r.name.size() >= 2 && r.name.size() <= 60
+        && r.role is string && r.role.size() <= 60
+        && r.schoolName is string && r.schoolName.size() <= 120
+        && r.hidden is bool && r.updatedAt == request.time;
+    }
+    match /reviews/{uid} {
+      allow read: if true;
+      allow create: if verified() && request.auth.uid == uid && validReview()
+        && request.resource.data.hidden == false && request.resource.data.createdAt == request.time;
+      allow update: if verified() && request.auth.uid == uid && validReview()
+        && request.resource.data.hidden == resource.data.hidden
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if signedIn() && request.auth.uid == uid;
     }
 
     match /joinCodes/{code} {

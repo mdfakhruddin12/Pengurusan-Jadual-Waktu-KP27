@@ -49,73 +49,74 @@
     busy = false; render();
   }
 
-  /* ---------- paparan ---------- */
+  /* ---------- paparan (dwibahasa: T(bm, en)) ---------- */
+  const T = (ms, en) => document.documentElement.getAttribute('data-lang') === 'en' ? en : ms;
   const googleBtn = label => `<button type="button" data-act="google" class="${btnSec}" ${busy ? 'disabled' : ''}>
       <svg class="w-4 h-4" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 38.2 44 33 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
       ${label}</button>`;
-  const divider = `<div class="flex items-center gap-3 my-4 text-xs text-slate-400"><span class="flex-1 h-px bg-slate-200"></span>atau<span class="flex-1 h-px bg-slate-200"></span></div>`;
+  const divider = () => `<div class="flex items-center gap-3 my-4 text-xs text-slate-400"><span class="flex-1 h-px bg-slate-200"></span>${T('atau', 'or')}<span class="flex-1 h-px bg-slate-200"></span></div>`;
   const tabs = () => `<div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 mb-6">
-      ${[['login', 'Log Masuk'], ['register', 'Daftar']].map(([k, l]) => `<button type="button" data-view="${k}" class="py-2 rounded-lg text-sm font-bold cursor-pointer ${view === k ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}">${l}</button>`).join('')}</div>`;
+      ${[['login', T('Log Masuk', 'Log in')], ['register', T('Daftar', 'Sign up')]].map(([k, l]) => `<button type="button" data-view="${k}" class="py-2 rounded-lg text-sm font-bold cursor-pointer ${view === k ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}">${l}</button>`).join('')}</div>`;
   const field = (label, html) => `<label class="block space-y-1.5"><span class="text-xs font-semibold text-slate-600">${label}</span>${html}</label>`;
-  const userLine = () => state.user ? `<div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 flex items-center gap-2"><span class="truncate">Log masuk sebagai <b>${esc(state.user.email)}</b></span><span class="flex-1"></span><button type="button" data-act="signOut" class="${link}">Log keluar</button></div>` : '';
+  const userLine = () => state.user ? `<div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 flex items-center gap-2"><span class="truncate">${T('Log masuk sebagai', 'Signed in as')} <b>${esc(state.user.email)}</b></span><span class="flex-1"></span><button type="button" data-act="signOut" class="${link}">${T('Log keluar', 'Log out')}</button></div>` : '';
 
   const VIEWS = {
-    loading: () => `<div class="flex items-center gap-3 text-sm text-slate-500"><span class="w-4 h-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin"></span>Memuat…</div>`,
-    offline: () => `<h2 class="font-display font-bold text-xl text-slate-900">Mod luar talian</h2>
-      <p class="text-sm text-slate-600 mt-2">Firebase belum dikonfigurasi (firebase-config.js), jadi tiada akaun. Data disimpan dalam pelayar ini sahaja.</p>
-      <a href="${APP}" class="${btnPri} mt-5">Buka Jadual</a>`,
+    loading: () => `<div class="flex items-center gap-3 text-sm text-slate-500"><span class="w-4 h-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin"></span>${T('Memuat…', 'Loading…')}</div>`,
+    offline: () => `<h2 class="font-display font-bold text-xl text-slate-900">${T('Mod luar talian', 'Offline mode')}</h2>
+      <p class="text-sm text-slate-600 mt-2">${T('Firebase belum dikonfigurasi (firebase-config.js), jadi tiada akaun. Data disimpan dalam pelayar ini sahaja.', 'Firebase is not configured (firebase-config.js), so there are no accounts. Data is saved in this browser only.')}</p>
+      <a href="${APP}" class="${btnPri} mt-5">${T('Buka Jadual', 'Open Timetable')}</a>`,
     login: () => `${tabs()}
       <form data-form="login" class="space-y-4">
-        ${field('E-mel', `<input name="email" type="email" autocomplete="email" required class="${inputCls}">`)}
-        ${field('Kata laluan', `<input name="password" type="password" autocomplete="current-password" required class="${inputCls}">`)}
-        <div class="text-right -mt-2"><button type="button" data-view="reset" class="text-xs ${link}">Lupa kata laluan?</button></div>
-        <button type="submit" class="${btnPri}" ${busy ? 'disabled' : ''}><i data-lucide="log-in" class="w-4 h-4"></i> Log Masuk</button>
-      </form>${divider}${googleBtn('Teruskan dengan Google')}`,
+        ${field(T('E-mel', 'E-mail'), `<input name="email" type="email" autocomplete="email" required class="${inputCls}">`)}
+        ${field(T('Kata laluan', 'Password'), `<input name="password" type="password" autocomplete="current-password" required class="${inputCls}">`)}
+        <div class="text-right -mt-2"><button type="button" data-view="reset" class="text-xs ${link}">${T('Lupa kata laluan?', 'Forgot password?')}</button></div>
+        <button type="submit" class="${btnPri}" ${busy ? 'disabled' : ''}><i data-lucide="log-in" class="w-4 h-4"></i> ${T('Log Masuk', 'Log in')}</button>
+      </form>${divider()}${googleBtn(T('Teruskan dengan Google', 'Continue with Google'))}`,
     register: () => `${tabs()}
       <form data-form="register" class="space-y-4">
-        ${field('Nama penuh', `<input name="name" autocomplete="name" required maxlength="80" class="${inputCls}">`)}
-        ${field('E-mel', `<input name="email" type="email" autocomplete="email" required class="${inputCls}">`)}
-        ${field('Kata laluan (sekurang-kurangnya 8 aksara)', `<input name="password" type="password" autocomplete="new-password" minlength="8" required class="${inputCls}">`)}
-        ${field('Sahkan kata laluan', `<input name="password2" type="password" autocomplete="new-password" minlength="8" required class="${inputCls}">`)}
-        <button type="submit" class="${btnPri}" ${busy ? 'disabled' : ''}><i data-lucide="user-plus" class="w-4 h-4"></i> Daftar Akaun</button>
-      </form>${divider}${googleBtn('Daftar dengan Google')}
-      <p class="text-xs text-slate-500 mt-4">Selepas mendaftar, anda boleh mendaftarkan sekolah (GPK Pendidikan Khas) atau menyertai sekolah dengan kod (guru).</p>`,
-    reset: () => `<h2 class="font-display font-bold text-xl text-slate-900">Set semula kata laluan</h2>
-      <p class="text-sm text-slate-600 mt-1 mb-5">Kami akan menghantar pautan set semula ke e-mel anda.</p>
+        ${field(T('Nama penuh', 'Full name'), `<input name="name" autocomplete="name" required maxlength="80" class="${inputCls}">`)}
+        ${field(T('E-mel', 'E-mail'), `<input name="email" type="email" autocomplete="email" required class="${inputCls}">`)}
+        ${field(T('Kata laluan (sekurang-kurangnya 8 aksara)', 'Password (at least 8 characters)'), `<input name="password" type="password" autocomplete="new-password" minlength="8" required class="${inputCls}">`)}
+        ${field(T('Sahkan kata laluan', 'Confirm password'), `<input name="password2" type="password" autocomplete="new-password" minlength="8" required class="${inputCls}">`)}
+        <button type="submit" class="${btnPri}" ${busy ? 'disabled' : ''}><i data-lucide="user-plus" class="w-4 h-4"></i> ${T('Daftar Akaun', 'Create account')}</button>
+      </form>${divider()}${googleBtn(T('Daftar dengan Google', 'Sign up with Google'))}
+      <p class="text-xs text-slate-500 mt-4">${T('Selepas mendaftar, anda boleh mendaftarkan sekolah (GPK Pendidikan Khas) atau menyertai sekolah dengan kod (guru).', 'After signing up you can register a school (Special Education senior assistant) or join a school with a code (teachers).')}</p>`,
+    reset: () => `<h2 class="font-display font-bold text-xl text-slate-900">${T('Set semula kata laluan', 'Reset password')}</h2>
+      <p class="text-sm text-slate-600 mt-1 mb-5">${T('Kami akan menghantar pautan set semula ke e-mel anda.', 'We will send a reset link to your e-mail.')}</p>
       <form data-form="reset" class="space-y-4">
-        ${field('E-mel', `<input name="email" type="email" autocomplete="email" required class="${inputCls}">`)}
-        <button type="submit" class="${btnPri}" ${busy ? 'disabled' : ''}>Hantar Pautan</button>
+        ${field(T('E-mel', 'E-mail'), `<input name="email" type="email" autocomplete="email" required class="${inputCls}">`)}
+        <button type="submit" class="${btnPri}" ${busy ? 'disabled' : ''}>${T('Hantar Pautan', 'Send link')}</button>
       </form>
-      <button type="button" data-view="login" class="mt-4 text-sm ${link}">← Kembali ke log masuk</button>`,
+      <button type="button" data-view="login" class="mt-4 text-sm ${link}">← ${T('Kembali ke log masuk', 'Back to log in')}</button>`,
     verify: () => `<div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4"><i data-lucide="mail-check" class="w-6 h-6"></i></div>
-      <h2 class="font-display font-bold text-xl text-slate-900">Sahkan e-mel anda</h2>
-      <p class="text-sm text-slate-600 mt-2">Kami telah menghantar pautan pengesahan ke <b>${esc(state.user && state.user.email)}</b>. Buka e-mel tersebut (semak juga folder Spam), klik pautan, kemudian tekan butang di bawah.</p>
+      <h2 class="font-display font-bold text-xl text-slate-900">${T('Sahkan e-mel anda', 'Verify your e-mail')}</h2>
+      <p class="text-sm text-slate-600 mt-2">${T('Kami telah menghantar pautan pengesahan ke', 'We sent a verification link to')} <b>${esc(state.user && state.user.email)}</b>. ${T('Buka e-mel tersebut (semak juga folder Spam), klik pautan, kemudian tekan butang di bawah.', 'Open that e-mail (check Spam too), click the link, then press the button below.')}</p>
       <div class="space-y-2 mt-5">
-        <button type="button" data-act="checkVerified" class="${btnPri}" ${busy ? 'disabled' : ''}>Saya sudah sahkan</button>
-        <button type="button" data-act="resendVerify" class="${btnSec}" ${busy ? 'disabled' : ''}>Hantar semula e-mel</button>
+        <button type="button" data-act="checkVerified" class="${btnPri}" ${busy ? 'disabled' : ''}>${T('Saya sudah sahkan', 'I have verified')}</button>
+        <button type="button" data-act="resendVerify" class="${btnSec}" ${busy ? 'disabled' : ''}>${T('Hantar semula e-mel', 'Resend e-mail')}</button>
       </div>${userLine()}`,
-    onboard: () => `<h2 class="font-display font-bold text-xl text-slate-900">Hampir siap${state.user && state.user.displayName ? ', ' + esc(state.user.displayName) : ''}</h2>
-      <p class="text-sm text-slate-600 mt-1 mb-5">Pilih satu:</p>
+    onboard: () => `<h2 class="font-display font-bold text-xl text-slate-900">${T('Hampir siap', 'Almost done')}${state.user && state.user.displayName ? ', ' + esc(state.user.displayName) : ''}</h2>
+      <p class="text-sm text-slate-600 mt-1 mb-5">${T('Pilih satu:', 'Choose one:')}</p>
       <div class="space-y-4">
         <form data-form="createSchool" class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
-          <div class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i> Daftar sekolah baharu</div>
-          <p class="text-xs text-slate-600">Untuk <b>GPK Pendidikan Khas</b>. Anda akan menjadi Pentadbir sekolah ini.</p>
-          ${field('Nama sekolah', `<input name="school" required maxlength="120" placeholder="cth. SMK Taman Melati" class="${inputCls}">`)}
-          <button type="submit" class="${btnPri}" ${busy ? 'disabled' : ''}>Daftar Sekolah</button>
+          <div class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i> ${T('Daftar sekolah baharu', 'Register a new school')}</div>
+          <p class="text-xs text-slate-600">${T('Untuk <b>GPK Pendidikan Khas</b>. Anda akan menjadi Pentadbir sekolah ini.', 'For the <b>Special Education senior assistant</b>. You become this school\'s Admin.')}</p>
+          ${field(T('Nama sekolah', 'School name'), `<input name="school" required maxlength="120" placeholder="${T('cth.', 'e.g.')} SMK Taman Melati" class="${inputCls}">`)}
+          <button type="submit" class="${btnPri}" ${busy ? 'disabled' : ''}>${T('Daftar Sekolah', 'Register School')}</button>
         </form>
         <form data-form="joinSchool" class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
-          <div class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="users" class="w-4 h-4 text-emerald-600"></i> Sertai sekolah</div>
-          <p class="text-xs text-slate-600">Untuk <b>guru</b>. Minta kod sekolah daripada GPK Pendidikan Khas.</p>
-          ${field('Kod sekolah', `<input name="code" required maxlength="8" placeholder="cth. K7Q2MX" class="${inputCls} uppercase tracking-widest font-bold">`)}
-          <button type="submit" class="${btnPri} !bg-emerald-600 hover:!bg-emerald-700" ${busy ? 'disabled' : ''}>Mohon Sertai</button>
+          <div class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="users" class="w-4 h-4 text-emerald-600"></i> ${T('Sertai sekolah', 'Join a school')}</div>
+          <p class="text-xs text-slate-600">${T('Untuk <b>guru</b>. Minta kod sekolah daripada GPK Pendidikan Khas.', 'For <b>teachers</b>. Ask the senior assistant for the school code.')}</p>
+          ${field(T('Kod sekolah', 'School code'), `<input name="code" required maxlength="8" placeholder="${T('cth.', 'e.g.')} K7Q2MX" class="${inputCls} uppercase tracking-widest font-bold">`)}
+          <button type="submit" class="${btnPri} !bg-emerald-600 hover:!bg-emerald-700" ${busy ? 'disabled' : ''}>${T('Mohon Sertai', 'Request to join')}</button>
         </form>
       </div>${userLine()}`,
     pending: () => `<div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4"><i data-lucide="hourglass" class="w-6 h-6"></i></div>
-      <h2 class="font-display font-bold text-xl text-slate-900">Menunggu kelulusan</h2>
-      <p class="text-sm text-slate-600 mt-2">Permohonan anda untuk menyertai <b>${esc((state.membership && state.membership.schoolName) || 'sekolah ini')}</b> telah dihantar. GPK Pendidikan Khas perlu meluluskannya di halaman <b>Pasukan</b>.</p>
+      <h2 class="font-display font-bold text-xl text-slate-900">${T('Menunggu kelulusan', 'Waiting for approval')}</h2>
+      <p class="text-sm text-slate-600 mt-2">${T('Permohonan anda untuk menyertai', 'Your request to join')} <b>${esc((state.membership && state.membership.schoolName) || T('sekolah ini', 'this school'))}</b> ${T('telah dihantar. GPK Pendidikan Khas perlu meluluskannya di halaman <b>Pasukan</b>.', 'has been sent. The senior assistant must approve it on the <b>Team</b> page.')}</p>
       <div class="space-y-2 mt-5">
-        <button type="button" data-act="recheck" class="${btnPri}" ${busy ? 'disabled' : ''}>Semak semula</button>
-        <button type="button" data-act="cancelJoin" class="${btnSec}" ${busy ? 'disabled' : ''}>Batal permohonan</button>
+        <button type="button" data-act="recheck" class="${btnPri}" ${busy ? 'disabled' : ''}>${T('Semak semula', 'Check again')}</button>
+        <button type="button" data-act="cancelJoin" class="${btnSec}" ${busy ? 'disabled' : ''}>${T('Batal permohonan', 'Cancel request')}</button>
       </div>${userLine()}`
   };
 
@@ -273,6 +274,9 @@
     const a = e.target.closest('[data-act]');
     if (a && ACT[a.dataset.act]) ACT[a.dataset.act]();
   });
+  // Butang "Log Masuk" / "Daftar" di header dan bahagian lain halaman
+  document.addEventListener('kp:goto', e => { if (!state.user && !busy && (view === 'login' || view === 'register' || view === 'reset')) go(e.detail); });
+  document.addEventListener('kp:lang', () => render());
   card.addEventListener('submit', e => {
     const f = e.target.closest('form[data-form]');
     if (!f) return;
