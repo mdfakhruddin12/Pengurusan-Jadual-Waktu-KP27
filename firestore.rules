@@ -119,12 +119,6 @@ service cloud.firestore {
       }
     }
 
-    // Data lama (sebelum sistem akaun): hanya untuk dipindahkan ke sekolah baharu oleh pemiliknya
-    match /jadual/{docId} {
-      allow read: if verified() && myEmail() in ['santisa0907@gmail.com'];
-      allow write: if false;
-    }
-
     // Semua lokasi lain ditutup
     match /{document=**} {
       allow read, write: if false;
