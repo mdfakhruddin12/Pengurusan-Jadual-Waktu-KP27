@@ -140,7 +140,9 @@
     const keys = new Set(needs(ctx).map(n => n.key));
     const r = R(), before = r.records.length;
     r.records = r.records.filter(x => x.date !== ctx.date || keys.has(x.key));
-    return before - r.records.length;
+    let pruned = 0;
+    if (r.notes) Object.keys(r.notes).forEach(k => { if (k.startsWith(ctx.date + '|') && !keys.has(k)) { delete r.notes[k]; pruned++; } });
+    return before - r.records.length + pruned;
   }
   const slotsOf = (list, t) => list.filter(r => r.reliefTeacher === t).reduce((a, r) => a + r.cells.length, 0);
 
@@ -342,13 +344,14 @@
         <td class="py-2.5 pr-3 whitespace-nowrap font-bold text-slate-800">${n.time}<div class="text-[11px] font-normal text-slate-500">${n.cells.length} slot</div></td>
         <td class="py-2.5 pr-3"><div class="font-semibold text-slate-800">${esc(n.classes)}</div><div class="text-xs text-slate-500">${esc(n.subj)}</div></td>
         <td class="py-2.5 pr-3"><div class="font-semibold text-slate-700">${esc(n.absent)}</div><div class="text-xs text-slate-500">${esc(n.absence ? n.absence.reason : '')}</div></td>
-        <td class="py-2.5"><select data-rchg="pick" data-key="${esc(n.key)}" class="w-full max-w-[300px] px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">${opts}</select><div class="text-[11px] text-slate-500 mt-1">${why}</div></td></tr>`;
+        <td class="py-2.5"><select data-rchg="pick" data-key="${esc(n.key)}" class="w-full max-w-[300px] px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">${opts}</select><div class="text-[11px] text-slate-500 mt-1">${why}</div>
+          <input data-rchg="note" data-key="${esc(n.key)}" value="${esc(noteOf(n.key))}" maxlength="80" placeholder="Nota slip (cth. ${r ? 'Bawa lembaran kerja' : DEFAULT_NOTE})" class="mt-1.5 w-full max-w-[300px] px-2.5 py-1 rounded-lg border border-slate-200 text-[11px]"></td></tr>`;
     }).join('');
     return `<div class="flex flex-wrap items-center gap-2 mb-3"><span class="text-sm text-slate-600"><b>${list.length}</b> keperluan relief · <b>${done}</b> sudah diagih · <b>${list.length - done}</b> belum</span><span class="flex-1"></span>
         ${btn('clear', ic('eraser') + ' Kosongkan', 'danger')}${btn('auto', ic('sparkles') + ' Agih Automatik', 'ai')}</div>
       <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500 border-b"><th class="py-2 pr-3">Masa</th><th class="py-2 pr-3">Kelas · Subjek</th><th class="py-2 pr-3">Guru tidak hadir</th><th class="py-2">Guru ganti</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <div class="flex flex-wrap items-center gap-2 mb-2"><h3 class="font-bold text-sm text-slate-800">Mesej WhatsApp</h3><span class="flex-1"></span>${btn('print', ic('printer') + ' Cetak Slip')}${btn('copy', ic('copy') + ' Salin Mesej', 'pri')}</div>
+        <div class="flex flex-wrap items-center gap-2 mb-2"><h3 class="font-bold text-sm text-slate-800">Mesej WhatsApp</h3><span class="flex-1"></span>${btn('print', ic('file-down') + ' Slip Relief (PDF)')}${btn('copy', ic('copy') + ' Salin Mesej', 'pri')}</div>
         <pre id="reliefWaText" class="whitespace-pre-wrap text-xs text-slate-700 font-mono bg-white border border-slate-200 rounded-lg p-3 max-h-72 overflow-auto">${esc(message(ctx))}</pre></div>`;
   }
 
@@ -401,7 +404,7 @@
         <div class="overflow-x-auto"><table class="text-sm w-full"><thead><tr><th class="p-2 text-left text-[11px] text-slate-500 sticky left-0 bg-white">Guru</th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
     }).join('');
     return `<div class="flex flex-wrap items-center gap-2 mb-3"><span class="text-sm text-slate-600"><b>${all.length}</b> waktu perlu diganti · <b>${done}</b> sudah diagih · <b>${all.length - done}</b> belum</span><span class="flex-1"></span>
-        ${btn('clear', ic('eraser') + ' Kosongkan', 'danger')}${btn('auto', ic('sparkles') + ' Agih Automatik', 'ai')}</div>
+        ${btn('print', ic('file-down') + ' Slip Relief (PDF)')}${btn('clear', ic('eraser') + ' Kosongkan', 'danger')}${btn('auto', ic('sparkles') + ' Agih Automatik', 'ai')}</div>
       <div class="flex flex-wrap gap-1.5 mb-3">${legend}</div>
       <div class="space-y-4">${blocks}</div>
       <p class="text-[11px] text-slate-500 mt-3">Guru disusun ikut bilangan waktu kosong, kemudian skor (subjek sama, mengajar kelas ini, kesaksamaan). Gabung kelas dan mesej WhatsApp ada di tab <b>Senarai Relief</b>.</p>`;
@@ -512,16 +515,105 @@
     }
   }
 
+  /* ---------- slip relief (PDF) ---------- */
+  const DEFAULT_NOTE = 'Ketua Kelas / Pengawas';
+  const noteOf = key => (R().notes && R().notes[key]) || '';
+  /** Nombor waktu (rehat tidak dikira) dan masa bagi satu petak. */
+  function periodOf(streamKey, cellKey) {
+    const [day, colStr] = cellKey.split('-');
+    const col = +colStr, cfg = STREAM_CONFIGS[streamKey];
+    const str = getSlotTimeStr(streamKey, day, col) || '';
+    return { no: col < cfg.recessCol ? col + 1 : col, time: str.replace(/\s*-\s*/, ' – ') };
+  }
   function printSlip() {
-    const rel = recordsOn(UI.date).slice().sort((a, b) => a.ivs[0].start - b.ivs[0].start);
-    if (!rel.length) return showToast('Belum ada relief diagih untuk tarikh ini.', 'warning');
-    const w = openPrintPreview(`Relief_${UI.date}`);
-    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Jadual Relief ${UI.date}</title>
-      <style>body{font:13px system-ui,sans-serif;padding:24px;color:#0f172a}h1{font-size:18px;margin:0}table{border-collapse:collapse;width:100%;margin-top:14px}td,th{border:1px solid #94a3b8;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f1f5f9}.hd{display:flex;align-items:center;gap:14px}@media print{body{padding:0}}</style></head><body>
-      <div class="hd">${schoolLogoTag('height:56px;width:auto')}<div><h1>JADUAL RELIEF</h1><div>Pendidikan Khas KP2027 · ${esc(fmtDate(UI.date))}</div></div></div>
-      <table><tr><th>Masa</th><th>Kelas</th><th>Subjek</th><th>Guru tidak hadir</th><th>Guru ganti</th><th style="width:110px">Tandatangan</th></tr>
-      ${rel.map(r => `<tr><td>${esc(r.time)}</td><td>${esc(r.classes)}</td><td>${esc(r.subj)}</td><td>${esc(r.absent)}${r.reason ? ' (' + esc(r.reason) + ')' : ''}</td><td>${r.reliefTeacher ? esc(r.reliefTeacher) : 'Gabung: ' + esc(r.merge.name)}</td><td></td></tr>`).join('')}
-      </table></body></html>`);
+    const ctx = makeCtx(UI.date);
+    if (!ctx.dayKey) return showToast('Tarikh ini hujung minggu.', 'warning');
+    const list = needs(ctx);
+    if (!list.length) return showToast('Tiada relief diperlukan pada tarikh ini.', 'warning');
+    const rel = Object.fromEntries(recordsOn(UI.date).map(r => [r.key, r]));
+    const info = Object.assign({}, appData.schoolInfo || {});
+    const school = info.name || (window.KP && window.KP.school && window.KP.school.name) || '';
+    const now = new Date();
+    const printed = `${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const by = window.KP && window.KP.member ? `${window.KP.member.name || ''}${window.KP.roleLabel ? ' (' + window.KP.roleLabel + ')' : ''}` : '';
+
+    // Satu baris bagi setiap waktu, dikumpul ikut guru tidak hadir
+    const groups = [];
+    list.forEach(n => {
+      let g = groups.find(x => x.teacher === n.absent);
+      if (!g) { g = { teacher: n.absent, absence: n.absence, rows: [] }; groups.push(g); }
+      const r = rel[n.key];
+      n.cells.forEach(cellKey => {
+        const p = periodOf(n.streamKey, cellKey);
+        g.rows.push({
+          p, subj: n.subj, classes: n.classes, done: !!r,
+          sub: r ? (r.reliefTeacher || `Gabung dengan ${r.merge.name}`) : '',
+          note: noteOf(n.key) || (r ? '' : DEFAULT_NOTE)
+        });
+      });
+    });
+    groups.forEach(g => g.rows.sort((a, b) => a.p.no - b.p.no));
+    groups.sort((a, b) => a.rows[0].p.no - b.rows[0].p.no || a.teacher.localeCompare(b.teacher));
+    const total = groups.reduce((k, g) => k + g.rows.length, 0);
+    const done = groups.reduce((k, g) => k + g.rows.filter(r => r.done).length, 0);
+    // [3,4,7,8,9] -> "3–4, 7–9"
+    const range = rows => {
+      const ns = [...new Set(rows.map(r => r.p.no))].sort((x, y) => x - y), out = [];
+      ns.forEach(n => { const last = out[out.length - 1]; if (last && n === last[1] + 1) last[1] = n; else out.push([n, n]); });
+      return out.map(([x, y]) => (x === y ? `${x}` : `${x}–${y}`)).join(', ');
+    };
+    const absentLine = absencesOn(UI.date).map(a => {
+      const g = groups.find(x => x.teacher === a.teacher);
+      return `<b>${esc(a.teacher)}</b> <span class="mut">(${esc(a.reason)}${g ? ', waktu ' + range(g.rows) : a.from == null && a.to == null ? '' : ', ' + absWhen(a)})</span>`;
+    }).join(' · ');
+    const tally = {};
+    groups.forEach(g => g.rows.forEach(r => { if (r.done && !r.sub.startsWith('Gabung')) tally[r.sub] = (tally[r.sub] || 0) + 1; }));
+    const body = groups.map(g => g.rows.map((r, i) => `<tr class="${r.done ? '' : 'open'}${i === 0 ? ' first' : ''}">
+        ${i === 0 ? `<td class="abs" rowspan="${g.rows.length}"><div class="nm">${esc(g.teacher)}</div>${g.absence ? `<div class="mut">${esc(g.absence.reason)}</div>` : ''}</td>` : ''}
+        <td class="wk"><div class="no">${r.p.no}</div><div class="tm">${esc(r.p.time)}</div></td>
+        <td class="c">${esc(r.subj)}</td><td class="c">${esc(r.classes)}</td>
+        <td class="sub">${r.sub ? esc(r.sub) : '<span class="dash">—</span>'}</td>
+        <td class="note">${esc(r.note)}</td><td class="sign"></td></tr>`).join('')).join('');
+    const w = openPrintPreview(`Slip_Relief_${UI.date}`);
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Slip Relief ${UI.date}</title><style>
+      @page { size: A4 portrait; margin: 12mm; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .hd { display: flex; align-items: center; gap: 14px; border-bottom: 2.5px solid #0f172a; padding-bottom: 8px; }
+      .hd img { height: 58px; width: auto; }
+      .hd .t { flex: 1; } .sch { font-size: 10pt; font-weight: bold; text-transform: uppercase; letter-spacing: .3px; }
+      h1 { margin: 2px 0 0; font-size: 20pt; letter-spacing: .5px; } .date { font-size: 12pt; margin-top: 2px; }
+      .stats { display: flex; gap: 8px; margin: 10px 0 8px; }
+      .stat { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; } .stat b { display: block; font-size: 16pt; } .stat span { font-size: 8.5pt; color: #475569; }
+      .stat.warn { border-color: #f59e0b; background: #fffbeb; }
+      .absbox { border: 1px solid #fecaca; background: #fff1f2; border-radius: 8px; padding: 7px 10px; font-size: 9.5pt; line-height: 1.5; }
+      .absbox .lbl { font-weight: bold; color: #9f1239; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .4px; display: block; margin-bottom: 2px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+      th { background: #0f172a; color: #fff; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .4px; padding: 6px 6px; text-align: left; }
+      td { border-bottom: 1px solid #e2e8f0; padding: 6px; vertical-align: middle; }
+      tr.first td { border-top: 1.5px solid #64748b; }
+      tr.open td:not(.abs) { background: #fffbeb; }
+      td.abs { background: #f8fafc; border-right: 1px solid #e2e8f0; width: 24%; } .nm { font-weight: bold; font-size: 10.5pt; }
+      td.wk { width: 13%; text-align: center; } .no { font-size: 15pt; font-weight: bold; line-height: 1; } .tm { font-size: 7.5pt; color: #475569; margin-top: 2px; }
+      td.c { font-weight: bold; } td.sub { font-weight: bold; font-size: 10.5pt; color: #065f46; } .dash { color: #b45309; }
+      td.note { font-size: 8.5pt; color: #334155; width: 15%; } td.sign { width: 11%; }
+      .mut { color: #64748b; font-size: 8.5pt; font-weight: normal; }
+      .tally { margin-top: 10px; font-size: 9pt; } .tally b { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .4px; color: #475569; }
+      .chip { display: inline-block; border: 1px solid #a7f3d0; background: #ecfdf5; border-radius: 6px; padding: 1px 7px; margin: 2px 3px 0 0; }
+      .signs { display: flex; gap: 40px; margin-top: 28px; font-size: 9pt; } .signs div { flex: 1; border-top: 1px solid #0f172a; padding-top: 4px; }
+      .ft { margin-top: 14px; display: flex; justify-content: space-between; font-size: 8pt; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 5px; }
+      tr { page-break-inside: avoid; }
+    </style></head><body>
+      <div class="hd">${appData.schoolLogo ? `<img src="${appData.schoolLogo}" alt="">` : ''}<div class="t">
+        ${school ? `<div class="sch">${esc(school)}</div>` : ''}<h1>JADUAL GURU GANTI (RELIEF)</h1><div class="date">${esc(fmtDate(UI.date))}</div></div></div>
+      <div class="stats"><div class="stat"><b>${groups.length}</b><span>Guru tidak hadir (ada kelas)</span></div><div class="stat"><b>${total}</b><span>Waktu perlu diganti</span></div>
+        <div class="stat"><b>${done}</b><span>Sudah ada guru ganti</span></div><div class="stat${total - done ? ' warn' : ''}"><b>${total - done}</b><span>Belum diganti</span></div></div>
+      <div class="absbox"><span class="lbl">Guru tidak hadir hari ini</span>${absentLine || '—'}</div>
+      <table><thead><tr><th>Tidak Hadir</th><th style="text-align:center">Waktu</th><th>Subjek</th><th>Kelas</th><th>Guru Ganti</th><th>Nota</th><th>T/tangan</th></tr></thead><tbody>${body}</tbody></table>
+      ${Object.keys(tally).length ? `<div class="tally"><b>Tugas guru ganti:</b> ${Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<span class="chip">${esc(t)} · ${n} waktu</span>`).join('')}</div>` : ''}
+      <div class="signs"><div>Disediakan oleh${by ? ': ' + esc(by) : ''}</div><div>Disahkan: GPK Pendidikan Khas</div></div>
+      <div class="ft"><span>Dicetak: ${printed}</span><span>${esc([school, info.address].filter(Boolean).join(', ')) || 'Jadual KP2027 Pendidikan Khas'}</span></div>
+    </body></html>`);
     w.document.close();
   }
 
@@ -590,6 +682,14 @@
     const k = el.dataset.rchg;
     if (k === 'date') { if (el.value) { UI.date = el.value; UI.month = el.value.slice(0, 7); } window.renderReliefView(); }
     else if (k === 'month') { UI.month = el.value || UI.month; window.renderReliefView(); }
+    else if (k === 'note') {
+      const r = R();
+      if (!r.notes) r.notes = {};
+      const v = el.value.trim();
+      if (v) r.notes[el.dataset.key] = v; else delete r.notes[el.dataset.key];
+      save();
+      showToast('Nota slip disimpan.', 'success');
+    }
     else if (k === 'pick') {
       const need = needByKey(el.dataset.key);
       if (!need) return window.renderReliefView();
