@@ -1,23 +1,108 @@
 rules_version = '2';
 
-// Peraturan keselamatan Firestore untuk Jadual KP2027 Pendidikan Khas.
+// Peraturan keselamatan Firestore untuk Jadual KP2027 Pendidikan Khas (berbilang sekolah).
 // Tampal kandungan ini di: Firebase Console -> Firestore Database -> Rules -> Publish.
 //
-// Hanya akaun Google dalam senarai di bawah boleh melihat dan mengubah jadual.
-// Tambah / buang e-mel guru di sini (huruf kecil), kemudian klik Publish semula.
+// Struktur data:
+//   users/{uid}                      -> { schoolId, name, email }          (profil pengguna sendiri)
+//   joinCodes/{KOD}                  -> { schoolId, schoolName }           (kod sertai sekolah)
+//   schools/{s}                      -> { name, ownerUid, code, createdAt }
+//   schools/{s}/members/{uid}        -> { uid, email, name, role: 'pentadbir'|'guru',
+//                                         status: 'active'|'pending', ppki, pembuatJadual, teacherName }
+//   schools/{s}/data/main            -> { data: JSON jadual, updatedAt, updatedBy }
+//   schools/{s}/leave/{id}           -> permohonan cuti { teacherUid, teacherName, date, dateTo, from, to,
+//                                         reason, note, status: 'pending'|'approved'|'rejected', requestedBy, ... }
+//
+// Peranan:
+//   Pentadbir (GPK Pendidikan Khas): urus ahli, tanda guru PPKI, lantik Pembuat Jadual, lulus cuti, ubah jadual.
+//   Pembuat Jadual (guru dilantik):  ubah jadual & urus relief; rekod cuti guru (menunggu kelulusan).
+//   Guru:                            lihat jadual; guru PPKI boleh memohon cuti sendiri.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAllowedUser() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in [
-          'mdfakhruddin376@gmail.com'
-        ];
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function schoolPath(s) { return /databases/$(database)/documents/schools/$(s); }
+    function memberPath(s) { return /databases/$(database)/documents/schools/$(s)/members/$(request.auth.uid); }
+    function me(s) { return get(memberPath(s)).data; }
+    function isMember(s) { return verified() && exists(memberPath(s)) && me(s).status == 'active'; }
+    function isAdmin(s) { return isMember(s) && me(s).role == 'pentadbir'; }
+    function isEditor(s) { return isMember(s) && (me(s).role == 'pentadbir' || me(s).pembuatJadual == true); }
+
+    match /users/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['schoolId', 'name', 'email', 'updatedAt']);
     }
 
+    match /joinCodes/{code} {
+      allow get: if verified();
+      allow create: if verified() && request.resource.data.keys().hasOnly(['schoolId', 'schoolName'])
+        && (isAdmin(request.resource.data.schoolId)
+            || getAfter(schoolPath(request.resource.data.schoolId)).data.ownerUid == request.auth.uid);
+      allow delete: if isAdmin(resource.data.schoolId);
+    }
+
+    match /schools/{s} {
+      allow read: if isMember(s);
+      // Pendaftar sekolah menjadi Pentadbir pertama (dicipta serentak dalam satu batch)
+      allow create: if verified() && request.resource.data.ownerUid == request.auth.uid
+        && getAfter(memberPath(s)).data.role == 'pentadbir';
+      allow update: if isAdmin(s) && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(s) || (signedIn() && request.auth.uid == uid);
+        allow create: if verified() && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.ppki == false
+          && request.resource.data.pembuatJadual == false
+          && (
+            // Guru memohon untuk menyertai (menunggu kelulusan Pentadbir)
+            (request.resource.data.role == 'guru' && request.resource.data.status == 'pending'
+              && exists(schoolPath(s)))
+            // Pentadbir pertama semasa sekolah dicipta
+            || (request.resource.data.role == 'pentadbir' && request.resource.data.status == 'active'
+              && !exists(schoolPath(s))
+              && getAfter(schoolPath(s)).data.ownerUid == request.auth.uid)
+          );
+        // Pentadbir mengurus ahli, tetapi tidak boleh menurunkan peranan sendiri
+        allow update: if isAdmin(s) && request.resource.data.uid == resource.data.uid
+          && (uid != request.auth.uid
+              || (request.resource.data.role == 'pentadbir' && request.resource.data.status == 'active'));
+        allow delete: if (isAdmin(s) && uid != request.auth.uid)
+          || (signedIn() && request.auth.uid == uid && resource.data.status == 'pending');
+      }
+
+      match /data/{docId} {
+        allow read: if isMember(s);
+        allow write: if isEditor(s);
+      }
+
+      match /leave/{id} {
+        allow read: if isEditor(s) || (isMember(s) && resource.data.teacherUid == request.auth.uid);
+        allow create: if isMember(s) && request.resource.data.requestedBy == request.auth.uid
+          && (
+            // Guru PPKI memohon cuti sendiri, atau Pembuat Jadual merekod untuk guru lain
+            (request.resource.data.status == 'pending'
+              && ((request.resource.data.teacherUid == request.auth.uid && me(s).ppki == true)
+                  || (request.resource.data.teacherUid != request.auth.uid && isEditor(s))))
+            // Rekod Pentadbir terus diluluskan
+            || (request.resource.data.status == 'approved' && isAdmin(s))
+          );
+        // Pentadbir meluluskan / menolak. Pembuat Jadual hanya boleh mengemas kini nama guru (tukar nama).
+        allow update: if isAdmin(s)
+          || (isEditor(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teacherName']));
+        allow delete: if isAdmin(s)
+          || (isMember(s) && resource.data.requestedBy == request.auth.uid && resource.data.status == 'pending');
+      }
+    }
+
+    // Data lama (sebelum sistem akaun): hanya untuk dipindahkan ke sekolah baharu oleh pemiliknya
     match /jadual/{docId} {
-      allow read, write: if isAllowedUser();
+      allow read: if verified() && request.auth.token.email.lower() in ['mdfakhruddin376@gmail.com'];
+      allow write: if false;
     }
 
     // Semua lokasi lain ditutup

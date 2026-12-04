@@ -167,6 +167,11 @@
             <span class="w-4 h-4 rounded-full bg-slate-300 text-slate-700 text-[10px] flex items-center justify-center" id="step2BadgeNum">3</span>
             <span>Susun Jadual</span>
           </button>
+          <button id="tabStepRelief" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
+            <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+            <span>Relief Guru</span>
+          </button>
         </div>
 
         <!-- Context-Aware Actions Group (Hidden on Step 1; Export & Save on Step 2; Generate AI + Export + Save on Step 3) -->
@@ -818,6 +823,9 @@
 
     </div>
   </main>
+
+  <!-- RELIEF GURU (dilukis oleh relief.js) -->
+  <main id="viewRelief" class="hidden flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-5 space-y-4"></main>
 
   <!-- ======================================================================= -->
   <!-- MODALS (ADD TEACHER, EDIT TEACHER, ADD CLASS, ADD SUBJECT, ASSIGN)      -->
@@ -3390,9 +3398,11 @@
       }
       if (appData.gabung) {
         Object.keys(appData.gabung).forEach(k => {
-          if (k.startsWith(oldName + '|')) { appData.gabung[newName + k.slice(oldName.length)] = true; delete appData.gabung[k]; }
+          if (k.startsWith(oldName + '#')) { appData.gabung[newName + k.slice(oldName.length)] = true; delete appData.gabung[k]; }
         });
       }
+
+      if (typeof reliefRenameTeacher === 'function') reliefRenameTeacher(oldName, newName);
 
       ['RENDAH', 'SEDERHANA'].forEach(streamKey => {
         getGradeLevels(streamKey).forEach(g => {
@@ -3445,7 +3455,8 @@
         () => {
           appData.teachers = appData.teachers.filter(t => t !== teacherName);
           if (appData.teacherStreams) delete appData.teacherStreams[teacherName];
-          if (appData.gabung) Object.keys(appData.gabung).forEach(k => { if (k.startsWith(teacherName + '|')) delete appData.gabung[k]; });
+          if (appData.gabung) Object.keys(appData.gabung).forEach(k => { if (k.startsWith(teacherName + '#')) delete appData.gabung[k]; });
+          if (typeof reliefDeleteTeacher === 'function') reliefDeleteTeacher(teacherName);
           ['RENDAH', 'SEDERHANA'].forEach(streamKey => {
             getGradeLevels(streamKey).forEach(g => {
               const gData = getGradeData(g.id, streamKey);
@@ -6015,7 +6026,12 @@
     });
   </script>
   <!-- Segerak awan (pilihan). Isi firebase-config.js untuk kongsi data secara langsung. -->
+  <!-- Relief guru (kehadiran & guru ganti) -->
+  <script src="relief.js"></script>
   <script src="firebase-config.js"></script>
+  <script src="firebase-init.js"></script>
   <script src="cloud-sync.js"></script>
+  <!-- Akaun sekolah: tab Cuti & Pasukan (mod awan sahaja) -->
+  <script src="akaun.js"></script>
 </body>
 </html>

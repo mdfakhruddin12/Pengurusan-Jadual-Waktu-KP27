@@ -2,10 +2,47 @@
 <html lang="ms">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=jadual-kp2027-pk.html">
-  <title>Jadual KP2027 Pendidikan Khas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jadual KP2027 Pendidikan Khas · Log Masuk</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'] } } } };
+  </script>
 </head>
-<body>
-  <p><a href="jadual-kp2027-pk.html">Buka Jadual KP2027 Pendidikan Khas</a></p>
+<body class="min-h-screen bg-slate-50 font-sans text-slate-800">
+  <header class="max-w-6xl mx-auto px-5 py-5 flex items-center gap-3">
+    <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center"><i data-lucide="calendar-range" class="w-5 h-5"></i></div>
+    <div>
+      <div class="font-display font-extrabold text-slate-900 leading-tight">Jadual KP2027</div>
+      <div class="text-xs text-slate-500">Pendidikan Khas Sekolah Menengah</div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-5 pb-12 grid lg:grid-cols-2 gap-10 items-start">
+    <section class="pt-4 lg:pt-10">
+      <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">Kefungsian Rendah &amp; Sederhana</span>
+      <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 mt-4 leading-tight">Jadual waktu, relief &amp; cuti guru PPKI dalam satu tempat.</h1>
+      <p class="text-slate-600 mt-4 leading-relaxed">Setiap sekolah ada data sendiri. GPK Pendidikan Khas mengurus pasukan, Pembuat Jadual menyusun jadual &amp; relief, dan guru memohon cuti secara dalam talian.</p>
+      <ul class="mt-6 space-y-3 text-sm">
+        <li class="flex gap-3"><span class="w-8 h-8 shrink-0 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="shield-check" class="w-4 h-4"></i></span><span><b>Pentadbir (GPK Pendidikan Khas)</b><br><span class="text-slate-500">Daftar sekolah, tanda guru PPKI, lantik Pembuat Jadual, luluskan cuti.</span></span></li>
+        <li class="flex gap-3"><span class="w-8 h-8 shrink-0 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="repeat" class="w-4 h-4"></i></span><span><b>Pembuat Jadual</b><br><span class="text-slate-500">Susun jadual KR &amp; KS, agih guru ganti bagi cuti yang telah diluluskan.</span></span></li>
+        <li class="flex gap-3"><span class="w-8 h-8 shrink-0 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="user-round" class="w-4 h-4"></i></span><span><b>Guru</b><br><span class="text-slate-500">Lihat jadual dan mohon cuti. Sertai sekolah dengan kod daripada GPK.</span></span></li>
+      </ul>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xl p-6 sm:p-8" id="authCard">
+      <div class="text-sm text-slate-500">Memuat…</div>
+    </section>
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium"></div>
+
+  <script src="firebase-config.js"></script>
+  <script src="firebase-init.js"></script>
+  <script src="landing.js"></script>
 </body>
 </html>

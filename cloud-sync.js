@@ -1,46 +1,49 @@
 /* =========================================================================
- * SEGERAK AWAN (Firebase) — Jadual KP2027 Pendidikan Khas
+ * SEGERAK AWAN (Firebase) — Jadual KP2027 Pendidikan Khas, berbilang sekolah
  * -------------------------------------------------------------------------
  * - Jika window.FIREBASE_CONFIG kosong: aplikasi berfungsi seperti biasa
- *   (data disimpan dalam pelayar sahaja).
- * - Jika diisi: pengguna perlu log masuk dengan Google. Semua data dikongsi
- *   secara langsung (live) antara semua pengguna yang dibenarkan.
- * - Siapa yang dibenarkan ditentukan oleh firestore.rules (senarai e-mel).
+ *   (data disimpan dalam pelayar sahaja, tiada akaun).
+ * - Jika diisi: pengguna mesti log masuk di index.html. Data jadual setiap
+ *   sekolah disimpan di schools/{id}/data/main dan dikongsi secara langsung
+ *   antara ahli sekolah tersebut.
+ * - Peranan: Pentadbir (GPK Pendidikan Khas) & Pembuat Jadual boleh mengubah
+ *   jadual; guru lain melihat sahaja (perubahan tempatan dipulihkan).
  * - Pilihan aliran (Rendah / Sederhana) kekal peribadi bagi setiap pengguna.
+ * - window.KP: keadaan akaun, ahli & cuti untuk akaun.js / relief.js.
  * ========================================================================= */
 (function () {
   'use strict';
 
-  const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
-  const cfg = window.FIREBASE_CONFIG;
-  const docPath = window.CLOUD_DOC_PATH || 'jadual/kp2027';
-  if (!cfg || !cfg.apiKey || !cfg.projectId) return; // mod luar talian
+  const F = window.KPFirebase;
+  if (!F) return; // mod luar talian
+  const LOGIN = 'index.html';
+  const CACHE_OWNER_KEY = 'kp2027_cloud_owner'; // sekolah/pengguna yang memiliki salinan localStorage
 
   let db = null;
   let docRef = null;
   let user = null;
-  let unsubscribe = null;
+  let unsubs = [];
   let lastSyncedJson = null;   // salinan terakhir yang sama dengan awan
   let saveTimer = null;
   let ready = false;           // true selepas snapshot pertama diterima
+  let reverting = false;
+  let revertTimer = null;
+  const listeners = [];
 
-  /* ---------- Utiliti ---------- */
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('Gagal memuat ' + src));
-      document.head.appendChild(s);
-    });
-  }
+  const KP = window.KP = {
+    mode: 'cloud', user: null, member: null, school: null, schoolId: null,
+    isAdmin: false, canEdit: false, members: [], leaves: [], leavesReady: false,
+    roleLabel: '', onChange(fn) { listeners.push(fn); }
+  };
+  const emit = () => listeners.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
+  const esc = F.esc;
+
   // Data untuk awan: tanpa pilihan aliran (peribadi setiap pengguna)
   function cloudJson() {
     return JSON.stringify(Object.assign({}, appData, { selectedStream: null }));
   }
-  function esc(v) {
-    return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
 
-  /* ---------- UI: skrin log masuk & status ---------- */
+  /* ---------- UI: skrin tunggu & status ---------- */
   function buildUi() {
     const gate = document.createElement('div');
     gate.id = 'cloudGate';
@@ -52,64 +55,77 @@
         </div>
         <h2 class="font-display font-extrabold text-lg text-slate-900">Jadual KP2027 Pendidikan Khas</h2>
         <p id="cloudGateMsg" class="text-xs text-slate-600 mt-2 leading-relaxed">Sedang menyambung…</p>
-        <button id="cloudBtnSignIn" type="button" class="hidden mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer">
-          <i data-lucide="log-in" class="w-4 h-4"></i> Log masuk dengan Google
-        </button>
-        <button id="cloudBtnSignOutGate" type="button" class="hidden mt-2 w-full px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
-          Log keluar &amp; guna akaun lain
-        </button>
+        <a id="cloudGateLogin" href="${LOGIN}" class="hidden mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700">Ke halaman log masuk</a>
       </div>`;
     document.body.appendChild(gate);
 
     const pill = document.createElement('div');
     pill.id = 'cloudStatus';
-    pill.className = 'hidden fixed bottom-4 left-4 z-[65] items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-md text-[11px] text-slate-600';
+    pill.className = 'hidden fixed bottom-4 left-4 z-[65] items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-md text-[11px] text-slate-600 max-w-[calc(100vw-2rem)]';
     pill.innerHTML = `
-      <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+      <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
       <span id="cloudStatusText">Menyambung…</span>
-      <span id="cloudStatusUser" class="hidden sm:inline text-slate-400"></span>
-      <button id="cloudBtnSignOut" type="button" class="font-bold text-slate-500 hover:text-rose-600 cursor-pointer">Log keluar</button>`;
+      <span id="cloudStatusUser" class="hidden sm:inline text-slate-400 truncate"></span>
+      <button id="cloudBtnSignOut" type="button" class="font-bold text-slate-500 hover:text-rose-600 cursor-pointer shrink-0">Log keluar</button>`;
     document.body.appendChild(pill);
 
-    document.getElementById('cloudBtnSignIn').addEventListener('click', signIn);
-    document.getElementById('cloudBtnSignOutGate').addEventListener('click', () => firebase.auth().signOut());
+    const banner = document.createElement('div');
+    banner.id = 'cloudReadOnly';
+    banner.className = 'hidden max-w-[1680px] w-full mx-auto px-4 sm:px-6 pt-3';
+    banner.innerHTML = `<div class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+      <i data-lucide="eye" class="w-4 h-4 shrink-0"></i><span><b>Mod paparan sahaja.</b> Hanya GPK Pendidikan Khas dan Pembuat Jadual boleh mengubah jadual. Mohon cuti di tab <b>Cuti</b>.</span></div>`;
+    const header = document.querySelector('header');
+    if (header) header.after(banner); else document.body.prepend(banner);
+
     document.getElementById('cloudBtnSignOut').addEventListener('click', () => firebase.auth().signOut());
     if (window.lucide) lucide.createIcons({ root: gate });
   }
-  function showGate(msg, { signIn = false, signOut = false } = {}) {
+  function showGate(msg, { login = false } = {}) {
     document.getElementById('cloudGate').classList.remove('hidden');
     document.getElementById('cloudGateMsg').innerHTML = msg;
-    document.getElementById('cloudBtnSignIn').classList.toggle('hidden', !signIn);
-    document.getElementById('cloudBtnSignOutGate').classList.toggle('hidden', !signOut);
+    document.getElementById('cloudGateLogin').classList.toggle('hidden', !login);
   }
   function hideGate() { document.getElementById('cloudGate').classList.add('hidden'); }
   function setStatus(state, text) {
     const pill = document.getElementById('cloudStatus');
     pill.classList.remove('hidden'); pill.classList.add('flex');
     const colors = { ok: 'bg-emerald-500', saving: 'bg-amber-500', error: 'bg-rose-500', idle: 'bg-slate-400' };
-    document.getElementById('cloudStatusDot').className = 'w-2 h-2 rounded-full ' + (colors[state] || colors.idle);
+    document.getElementById('cloudStatusDot').className = 'w-2 h-2 rounded-full shrink-0 ' + (colors[state] || colors.idle);
     document.getElementById('cloudStatusText').textContent = text;
     const u = document.getElementById('cloudStatusUser');
-    u.textContent = user ? '• ' + user.email : '';
+    u.textContent = user ? `• ${(KP.member && KP.member.name) || user.email} · ${KP.roleLabel}${KP.school ? ' · ' + KP.school.name : ''}` : '';
     u.classList.toggle('hidden', !user);
   }
-
-  /* ---------- Log masuk ---------- */
-  async function signIn() {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    try {
-      await firebase.auth().signInWithPopup(provider);
-    } catch (e) {
-      if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
-        await firebase.auth().signInWithRedirect(provider);
-      } else if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
-        showGate('Log masuk gagal: ' + esc(e.message), { signIn: true });
-      }
-    }
+  function applyRoleUi() {
+    document.body.classList.toggle('kp-readonly', !KP.canEdit);
+    document.getElementById('cloudReadOnly').classList.toggle('hidden', KP.canEdit);
+    if (window.lucide) lucide.createIcons({ root: document.getElementById('cloudReadOnly') });
+    const style = document.getElementById('kpRoleStyle') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'kpRoleStyle' }));
+    // Sembunyikan butang yang mengubah data bagi guru yang hanya melihat
+    style.textContent = KP.canEdit ? '' : `
+      body.kp-readonly #btnOpenGenerateAI, body.kp-readonly #btnSaveAll, body.kp-readonly #btnResetDefaultData,
+      body.kp-readonly #btnClearCurrentClass, body.kp-readonly #btnImportBackupJSON, body.kp-readonly #tabStepRelief,
+      body.kp-readonly #btnOpenAddClass, body.kp-readonly #btnOpenAddSubject, body.kp-readonly #btnOpenAddTeacherModal,
+      body.kp-readonly #btnLoadOfficialPreset, body.kp-readonly #btnChangeSchoolLogo, body.kp-readonly #btnRemoveSchoolLogo { display: none !important; }
+      body.kp-readonly #btnSchoolLogo { pointer-events: none; }
+      body.kp-readonly #viewStep1 form, body.kp-readonly #viewStep2 aside,
+      body.kp-readonly [title^="Sunting"], body.kp-readonly [title^="Padam"], body.kp-readonly [title^="Gabung kelas ini"] { display: none !important; }
+      body.kp-readonly #viewStep1 select, body.kp-readonly #viewStep1 td[onclick], body.kp-readonly [title^="Klik untuk"],
+      body.kp-readonly [data-cell-key] { pointer-events: none !important; }`;
   }
 
   /* ---------- Terima data daripada awan ---------- */
+  function redraw() {
+    if (typeof renderSchoolLogo === 'function') renderSchoolLogo();
+    if (currentStep === 0) renderStep0();
+    else if (currentStep === 1) renderStep1();
+    else if (currentStep === 2) renderStep2();
+    else if (currentStep === 3 && typeof renderReliefView === 'function') {
+      // Jangan lukis semula ketika pengguna sedang mengisi borang relief
+      const f = document.activeElement && document.activeElement.closest && document.activeElement.closest('#reliefAbsForm, #reliefSettingsForm');
+      if (!f) renderReliefView();
+    } else if (currentStep >= 4 && typeof renderAkaunView === 'function') renderAkaunView();
+  }
   function applyRemote(json) {
     const keepStream = appData.selectedStream;
     const data = JSON.parse(json);
@@ -118,32 +134,25 @@
     appData.selectedStream = keepStream;
     lastSyncedJson = json;
     ensureTeachersArraySynced();
-    // Pastikan kelas aktif masih wujud
     if (activeClassId) {
       const gd = getGradeData(activeGradeId);
-      if (!gd.classes.some(c => c.id === activeClassId)) {
-        activeClassId = gd.classes.length ? gd.classes[0].id : null;
-      }
+      if (!gd.classes.some(c => c.id === activeClassId)) activeClassId = gd.classes.length ? gd.classes[0].id : null;
     }
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) { /* abaikan */ }
-    if (typeof renderSchoolLogo === 'function') renderSchoolLogo();
-    // Lukis semula langkah semasa tanpa menukar langkah
-    if (currentStep === 0) renderStep0();
-    else if (currentStep === 1) renderStep1();
-    else if (currentStep === 2) renderStep2();
+    reverting = true;
+    try { redraw(); } finally { reverting = false; }
   }
 
-  function subscribe() {
-    if (unsubscribe) unsubscribe();
+  function subscribeData() {
     ready = false;
     setStatus('idle', 'Memuat data…');
-    unsubscribe = docRef.onSnapshot(snap => {
+    unsubs.push(docRef.onSnapshot(snap => {
       if (snap.metadata.hasPendingWrites) return; // gema tulisan sendiri
       hideGate();
       if (!snap.exists) {
-        // Kali pertama: muat naik data sedia ada dalam pelayar ini sebagai permulaan
         ready = true;
-        writeNow();
+        if (KP.canEdit) writeNow(); // sekolah baharu: muat naik data permulaan
+        else setStatus('ok', 'Belum ada jadual');
         return;
       }
       const json = snap.get('data');
@@ -156,22 +165,63 @@
           if (who && user && who !== user.email) showToast('Data dikemas kini oleh ' + who, 'info');
         }
       }
-      setStatus('ok', 'Disegerakkan');
+      setStatus('ok', KP.canEdit ? 'Disegerakkan' : 'Disegerakkan (paparan)');
     }, err => {
       ready = false;
       if (err && err.code === 'permission-denied') {
-        showGate('Akaun <strong>' + esc(user && user.email) + '</strong> tidak mempunyai kebenaran untuk mengakses jadual ini. Sila hubungi pentadbir sekolah.', { signOut: true });
+        showGate('Akaun <strong>' + esc(user && user.email) + '</strong> tiada kebenaran untuk sekolah ini lagi.', { login: true });
         setStatus('error', 'Tiada kebenaran');
       } else {
         setStatus('error', 'Ralat sambungan — data disimpan dalam pelayar');
         console.warn('Firestore:', err);
       }
-    });
+    }));
+  }
+
+  function subscribeTeam() {
+    const sid = KP.schoolId;
+    // Keahlian sendiri: peranan boleh berubah pada bila-bila masa
+    unsubs.push(db.doc(`schools/${sid}/members/${user.uid}`).onSnapshot(snap => {
+      if (!snap.exists || snap.get('status') !== 'active') {
+        showGate('Akses anda ke sekolah ini telah ditarik balik atau belum diluluskan.', { login: true });
+        return;
+      }
+      const before = KP.canEdit + '|' + KP.isAdmin;
+      setMember(snap.data());
+      if (before !== KP.canEdit + '|' + KP.isAdmin) { applyRoleUi(); restartLeaves(); redraw(); }
+      setStatus('ok', KP.canEdit ? 'Disegerakkan' : 'Disegerakkan (paparan)');
+      emit();
+    }));
+    unsubs.push(db.collection(`schools/${sid}/members`).onSnapshot(snap => {
+      KP.members = snap.docs.map(d => d.data()).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      emit();
+    }, err => console.warn('members:', err)));
+    restartLeaves();
+  }
+  let leaveUnsub = null;
+  function restartLeaves() {
+    if (leaveUnsub) leaveUnsub();
+    KP.leavesReady = false;
+    const col = db.collection(`schools/${KP.schoolId}/leave`);
+    const q = KP.canEdit ? col : col.where('teacherUid', '==', user.uid);
+    leaveUnsub = q.onSnapshot(snap => {
+      KP.leaves = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      KP.leavesReady = true;
+      emit();
+      if (currentStep === 3 && typeof renderReliefView === 'function') redraw();
+    }, err => console.warn('leave:', err));
+  }
+
+  function setMember(m) {
+    KP.member = m;
+    KP.isAdmin = m.role === 'pentadbir';
+    KP.canEdit = KP.isAdmin || m.pembuatJadual === true;
+    KP.roleLabel = KP.isAdmin ? 'GPK Pendidikan Khas' : m.pembuatJadual ? 'Pembuat Jadual' : 'Guru';
   }
 
   /* ---------- Hantar data ke awan ---------- */
   function writeNow() {
-    if (!docRef || !user || !ready) return;
+    if (!docRef || !user || !ready || !KP.canEdit) return;
     const json = cloudJson();
     if (json === lastSyncedJson) { setStatus('ok', 'Disegerakkan'); return; }
     if (json.length > 900000) {
@@ -193,8 +243,19 @@
       });
   }
   function queueSave() {
-    if (!user || !ready) return;
+    if (!user || !ready || reverting) return;
     if (cloudJson() === lastSyncedJson) return;
+    if (!KP.canEdit) {
+      // Guru paparan sahaja: pulihkan salinan awan (sekali, selepas lukisan semasa selesai)
+      clearTimeout(revertTimer);
+      revertTimer = setTimeout(() => {
+        if (lastSyncedJson && cloudJson() !== lastSyncedJson) {
+          showToast('Mod paparan sahaja — perubahan tidak disimpan.', 'warning');
+          applyRemote(lastSyncedJson);
+        }
+      }, 400);
+      return;
+    }
     setStatus('saving', 'Menyimpan…');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(writeNow, 700);
@@ -203,6 +264,7 @@
   // Sambung ke fungsi simpan sedia ada: setiap simpanan tempatan juga dihantar ke awan
   const originalSave = window.saveAllToStorage;
   window.saveAllToStorage = function (silent) {
+    if (KP.member && !KP.canEdit) { queueSave(); return; } // jangan tulis localStorage bagi paparan sahaja
     originalSave(silent);
     queueSave();
   };
@@ -210,35 +272,51 @@
   /* ---------- Mula ---------- */
   window.addEventListener('DOMContentLoaded', async () => {
     buildUi();
-    try {
-      await loadScript(SDK + 'firebase-app-compat.js');
-      await loadScript(SDK + 'firebase-auth-compat.js');
-      await loadScript(SDK + 'firebase-firestore-compat.js');
-    } catch (e) {
+    showGate('Sedang menyambung…');
+    let fb;
+    try { fb = await F.ready; } catch (e) {
       showGate('Tidak dapat menyambung ke pelayan. Semak sambungan internet dan muat semula halaman.');
       return;
     }
-    firebase.initializeApp(cfg);
-    db = firebase.firestore();
-    docRef = db.doc(docPath);
-    firebase.auth().getRedirectResult().catch(() => {});
-    firebase.auth().onAuthStateChanged(u => {
-      user = u;
-      if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-      if (!u) {
-        ready = false;
-        lastSyncedJson = null;
-        document.getElementById('cloudStatus').classList.add('hidden');
-        showGate('Sila log masuk dengan akaun Google yang dibenarkan untuk melihat dan mengemas kini jadual waktu.', { signIn: true });
+    db = fb.firestore();
+    fb.auth().onAuthStateChanged(async u => {
+      unsubs.forEach(fn => fn()); unsubs = [];
+      if (leaveUnsub) { leaveUnsub(); leaveUnsub = null; }
+      user = KP.user = u;
+      if (!u || !F.isVerified(u)) { location.replace(LOGIN); return; }
+      showGate('Log masuk sebagai <strong>' + esc(u.email) + '</strong>. Memuat data sekolah…');
+      try {
+        const ms = await F.loadMembership(u);
+        if (!ms.schoolId || !ms.member || ms.member.status !== 'active') { location.replace(LOGIN); return; }
+        KP.schoolId = ms.schoolId;
+        setMember(ms.member);
+        const school = await db.doc(`schools/${ms.schoolId}`).get();
+        KP.school = Object.assign({ id: ms.schoolId }, school.data());
+      } catch (e) {
+        console.warn(e);
+        showGate('Gagal memuat akaun: ' + esc(e.message), { login: true });
         return;
       }
-      showGate('Log masuk sebagai <strong>' + esc(u.email) + '</strong>. Memuat data…');
-      subscribe();
+      // Salinan tempatan milik sekolah / pengguna lain? Mulakan kosong supaya data tidak bercampur.
+      const owner = `${KP.schoolId}/${u.uid}`;
+      if (localStorage.getItem(CACHE_OWNER_KEY) !== owner) {
+        const keepStream = appData.selectedStream;
+        appData = getEmptyAppData();
+        appData.selectedStream = keepStream;
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.setItem(CACHE_OWNER_KEY, owner); } catch (e) { /* abaikan */ }
+        redraw();
+      }
+      lastSyncedJson = null;
+      docRef = db.doc(`schools/${KP.schoolId}/data/main`);
+      applyRoleUi();
+      subscribeTeam();
+      subscribeData();
+      emit();
     });
   });
 
   window.addEventListener('beforeunload', e => {
-    if (saveTimer && user && ready && cloudJson() !== lastSyncedJson) {
+    if (saveTimer && user && ready && KP.canEdit && cloudJson() !== lastSyncedJson) {
       writeNow();
       e.preventDefault();
       e.returnValue = '';

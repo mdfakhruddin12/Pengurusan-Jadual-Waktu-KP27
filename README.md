@@ -1,37 +1,51 @@
 # Jadual KP2027 Pendidikan Khas
 
 Sistem pengurusan jadual waktu KP2027 Pendidikan Khas Sekolah Menengah
-(Kefungsian Rendah & Kefungsian Sederhana Tingkatan 1–3).
+(Kefungsian Rendah & Kefungsian Sederhana Tingkatan 1–5), dengan relief guru,
+permohonan cuti dan akaun sekolah. Sistem ini berasingan daripada TadbirHub.
 
 ## Fail
 
 | Fail | Kegunaan |
 |------|----------|
-| `jadual-kp2027-pk.html` | Aplikasi utama |
-| `index.html` | Halaman utama GitHub Pages (terus ke aplikasi) |
-| `cloud-sync.js` | Log masuk Google & segerak data secara langsung (Firebase) |
-| `firebase-config.js` | Konfigurasi projek Firebase anda |
-| `firestore.rules` | Senarai e-mel yang dibenarkan mengakses data |
+| `index.html` + `landing.js` | Halaman log masuk / daftar, daftar sekolah, sertai sekolah |
+| `jadual-kp2027-pk.html` | Aplikasi jadual |
+| `relief.js` | Tab Relief Guru (kehadiran & guru ganti) |
+| `akaun.js` | Tab Cuti (mohon / lulus cuti) & Pasukan (urus ahli) |
+| `cloud-sync.js` | Data sekolah dalam Firestore, peranan, mod paparan sahaja |
+| `firebase-init.js` | Pemuat Firebase bersama |
+| `firebase-config.js` | Konfigurasi projek Firebase |
+| `firestore.rules` | Peraturan keselamatan (peranan & akses setiap sekolah) |
+
+## Peranan
+
+| Peranan | Boleh |
+|---------|-------|
+| **Pentadbir (GPK Pendidikan Khas)** | Daftar sekolah, luluskan guru yang menyertai, tanda Guru PPKI, lantik Pembuat Jadual, pautkan akaun dengan nama dalam jadual, luluskan / tolak cuti, ubah jadual |
+| **Pembuat Jadual** (guru dilantik) | Ubah jadual, urus relief bagi cuti yang telah diluluskan, rekod ketidakhadiran guru (menunggu kelulusan GPK) |
+| **Guru** | Lihat jadual (paparan sahaja); Guru PPKI boleh memohon cuti |
+
+Aliran: guru daftar akaun → masukkan **kod sekolah** daripada GPK → GPK luluskan di tab
+**Pasukan** dan pautkan nama guru dalam jadual → guru mohon cuti di tab **Cuti** →
+GPK luluskan → cuti muncul dalam **Relief Guru** untuk Pembuat Jadual.
 
 ## Mod data
 
-- **Tanpa Firebase** (`window.FIREBASE_CONFIG = null`): data disimpan dalam pelayar
-  setiap pengguna sahaja. Gunakan *Eksport → Sandaran (JSON)* untuk memindahkan data.
-- **Dengan Firebase**: pengguna log masuk dengan Google. Semua pengguna yang
-  dibenarkan berkongsi data yang sama dan nampak perubahan serta-merta.
-  Salinan juga disimpan dalam pelayar sebagai cadangan luar talian.
+- **Tanpa Firebase** (`window.FIREBASE_CONFIG = null`): tiada akaun; data disimpan dalam
+  pelayar sahaja. Gunakan *Eksport → Sandaran (JSON)* untuk memindahkan data.
+- **Dengan Firebase**: setiap sekolah mempunyai data sendiri (`schools/{id}/data/main`)
+  yang dikongsi secara langsung antara ahli sekolah tersebut.
 
-## Persediaan Firebase (sekali sahaja)
+## Persediaan Firebase
 
-1. Buka <https://console.firebase.google.com> → **Add project**.
-2. **Build → Authentication → Get started → Sign-in method → Google → Enable**.
-3. **Authentication → Settings → Authorized domains → Add domain**:
-   `NAMA-PENGGUNA.github.io`
-4. **Build → Firestore Database → Create database** (pilih lokasi `asia-southeast1`).
-5. **Firestore → Rules**: tampal kandungan `firestore.rules`, tukar senarai e-mel,
-   klik **Publish**.
-6. **Project settings → Your apps → Web (`</>`)** → daftar aplikasi → salin
-   `firebaseConfig` ke dalam `firebase-config.js`.
+1. **Authentication → Sign-in method**: aktifkan **Email/Password** dan **Google**.
+2. **Authentication → Settings → Authorized domains**: pastikan `NAMA-PENGGUNA.github.io` ada.
+3. **Firestore → Rules**: tampal kandungan `firestore.rules`, klik **Publish**.
+   (Kemas kini ini setiap kali `firestore.rules` berubah.)
+4. **Project settings → Your apps → Web (`</>`)** → salin `firebaseConfig` ke `firebase-config.js`.
+
+Pilihan: **Authentication → Templates** untuk menukar bahasa / teks e-mel pengesahan
+dan set semula kata laluan.
 
 ## Terbitkan di GitHub Pages
 
