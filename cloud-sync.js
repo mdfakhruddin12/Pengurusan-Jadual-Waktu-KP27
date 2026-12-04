@@ -121,7 +121,7 @@
       body.kp-readonly #btnSchoolLogo { pointer-events: none; }
       body.kp-readonly #viewStep1 form, body.kp-readonly #viewStep2 aside,
       body.kp-readonly [title^="Sunting"]${NV}, body.kp-readonly [title^="Padam"]${NV}, body.kp-readonly [title^="Gabung kelas ini"]${NV} { display: none !important; }
-      body.kp-readonly #viewStep1 select, body.kp-readonly #viewStep1 td[onclick], body.kp-readonly [title^="Klik untuk"]${NV},
+      body.kp-readonly #viewStep1 select, body.kp-readonly #viewStep1 td[onclick], body.kp-readonly [data-tcode], body.kp-readonly [title^="Klik untuk"]${NV},
       body.kp-readonly [data-cell-key] { pointer-events: none !important; }`);
   }
 

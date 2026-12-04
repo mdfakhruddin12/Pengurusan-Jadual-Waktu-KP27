@@ -57,12 +57,12 @@
     table.g td.rehat { font-size: 22pt; }
     table.g td.blank { background: #000; }
     table.g td.off { background: repeating-linear-gradient(45deg, #fff, #fff 4px, #e5e7eb 4px, #e5e7eb 6px); }
-    .big { font-size: 22pt; line-height: 1.05; overflow-wrap: anywhere; padding: 0 3px; }
+    .big { font-size: 14pt; line-height: 1.05; overflow-wrap: anywhere; padding: 0 3px; }
     .br { position: absolute; right: 3px; bottom: 2px; font-size: 7pt; text-align: right; max-width: 96%; line-height: 1.15; }
     .tl { position: absolute; left: 4px; top: 3px; font-size: 7pt; text-align: left; }
-    .tlbig { position: absolute; left: 4px; top: 2px; font-size: 20pt; text-align: left; line-height: 1; }
+    .tlbig { position: absolute; left: 4px; top: 2px; font-size: 12pt; text-align: left; line-height: 1; }
     .ctr { font-size: 7pt; line-height: 1.2; padding: 0 2px; }
-    .ctr.lg { font-size: 15pt; line-height: 1.1; }
+    .ctr.lg { font-size: 10pt; line-height: 1.1; }
     .stack { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); font-size: 7pt; text-align: right; line-height: 1.15; max-width: 96%; }
     .tm { position: absolute; left: 3px; bottom: 2px; font-size: 5.5pt; color: #444; }
     .wrap { display: flex; gap: 0; }
@@ -111,6 +111,9 @@
     return `<tr style="height:${rowH}">${tds}</tr>`;
   }
 
+  /** Saiz fon (pt) supaya teks satu baris muat dalam lebar (inci); anggaran lebar aksara ~0.6em. */
+  const fitPt = (text, maxPt, widthIn) => Math.max(12, Math.min(maxPt, Math.floor((widthIn * 72) / (String(text).length * 0.6))));
+
   /* ---------- JADUAL WAKTU KELAS ---------- */
   function classTeachersAll(gData, classId) {
     const set = new Set();
@@ -136,12 +139,12 @@
           if (!subj) return null;
           if (subj.isGeneral) {
             const all = classTeachersAll(gData, cls.id);
-            return { sig: 'G' + subjId, html: `<div class="big">${esc(subj.code === 'P' ? 'PH' : subj.code)}</div>${all.length ? `<div class="stack">${all.map(esc).join(' / ')}</div>` : ''}` };
+            return { sig: 'G' + subjId, html: `<div class="big">${esc(subj.code === 'P' ? 'PH' : subj.code)}</div>${all.length ? `<div class="stack">${all.map(t => esc(teacherShort(t))).join(' / ')}</div>` : ''}` };
           }
           const ts = (gData.assignments[cls.id] || {})[subjId] || [];
-          return { sig: subjId, html: `<div class="big">${brk(subj.code)}</div><div class="br">${ts.map(esc).join(' / ')}</div>` };
+          return { sig: subjId, html: `<div class="big">${brk(subj.code)}</div><div class="br">${ts.map(t => esc(teacherShort(t))).join(' / ')}</div>` };
         }, '1.22in')).join('');
-        pages.push(`<div class="page">${logoTag()}<div class="title">${esc(title)}</div>
+        pages.push(`<div class="page">${logoTag()}<div class="title" style="font-size:${fitPt(title, 30, 7.6)}pt">${esc(title)}</div>
           <div class="sline"><span>${esc(schoolLine(s))}</span></div>
           <table class="g">${headerRow(cfg, '1.2in')}${rows}</table>
           <div class="foot"><span>Jadual waktu terjana:${dateStr()}</span><span>${FOOTER_RIGHT}</span></div></div>`);
@@ -173,7 +176,7 @@
     return {
       sig, html: analysis
         ? `<div class="tlbig">${esc(e.code)}</div><div class="ctr" style="padding-top:0.2in">${lines}</div>`
-        : `<div class="tl">${esc(e.code)}</div><div class="ctr" style="font-size:10pt">${lines}</div>`
+        : `<div class="tl">${esc(e.code)}</div><div class="ctr" style="font-size:7.5pt">${lines}</div>`
     };
   }
 
@@ -202,7 +205,7 @@
         const cell = (dk, col) => teacherCell(data.grid[dk][col], includeAnalysis);
         if (!includeAnalysis) {
           const rows = DAYS.map(d => dayRow(cfg, d.key, `<td class="day">${SHORT_DAY[d.key]}</td>`, col => cell(d.key, col), '1.22in')).join('');
-          pages.push(`<div class="page">${logoTag()}<div class="title">Guru ${esc(t)}</div>
+          pages.push(`<div class="page">${logoTag()}<div class="title" style="font-size:${fitPt('Guru ' + t, 26, 7.6)}pt">Guru ${esc(t)}</div>
             <div class="sline"><span>${esc(schoolLine(s))}</span><span>${esc(tag)}</span></div>
             <table class="g">${headerRow(cfg, '1.2in')}${rows}</table>
             <div class="foot"><span>Jadual waktu terjana:${dateStr()}</span><span>${FOOTER_RIGHT}</span></div></div>`);

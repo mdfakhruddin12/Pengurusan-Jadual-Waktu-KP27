@@ -1723,7 +1723,24 @@
       if (!subj) return '';
       if (subj.isGeneral) return 'Semua Guru';
       const teachers = getAssignedTeachers(classId, subjectId, gradeId);
-      return teachers.length > 0 ? teachers.join(' / ') : 'Tiada Guru';
+      return teachers.length > 0 ? teachers.map(teacherShort).join(' / ') : 'Tiada Guru';
+    }
+
+    /** Kod Nama guru (singkatan untuk dipaparkan dalam jadual); jika kosong guna nama penuh. */
+    function teacherShort(name) {
+      const c = appData.teacherCodes && appData.teacherCodes[name];
+      return c || name;
+    }
+    function setTeacherCode(name, raw) {
+      const v = String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ').slice(0, 12);
+      if (!appData.teacherCodes) appData.teacherCodes = {};
+      const prev = appData.teacherCodes[name] || '';
+      if (v === prev) return;
+      const clash = v && Object.keys(appData.teacherCodes).find(t => t !== name && appData.teacherCodes[t] === v);
+      if (v) appData.teacherCodes[name] = v; else delete appData.teacherCodes[name];
+      saveAllToStorage(true);
+      if (clash) showToast(`Kod Nama "${v}" juga digunakan oleh ${clash}. Gunakan kod berbeza supaya jadual tidak mengelirukan.`, 'warning');
+      else showToast(v ? `Kod Nama ${name}: ${v}` : `Kod Nama ${name} dikosongkan (nama penuh digunakan).`, 'success');
     }
 
     function getAllUniqueTeachers() {
@@ -2991,6 +3008,12 @@
                       class="mt-0.5 text-[10px] font-bold rounded-md border px-1 py-0.5 cursor-pointer ${getTeacherStream(name) === 'BOTH' ? 'bg-violet-50 text-violet-700 border-violet-200' : getTeacherStream(name) === 'KR' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'}">
                       ${['BOTH', 'KR', 'KS'].map(v => `<option value="${v}" ${getTeacherStream(name) === v ? 'selected' : ''}>${v === 'BOTH' ? 'Ajar KR & KS' : TEACHER_STREAM_LABEL[v]}</option>`).join('')}
                     </select>
+                    <label class="mt-1 flex items-center gap-1 text-[10px] font-bold text-slate-500" title="Kod Nama: singkatan nama guru yang dipaparkan dalam jadual">
+                      <span class="shrink-0">Kod Nama</span>
+                      <input type="text" data-tcode maxlength="12" value="${(appData.teacherCodes && appData.teacherCodes[name]) || ''}" placeholder="cth. ${name.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 4)}"
+                        onchange="setTeacherCode('${name.replace(/'/g, "\\'")}', this.value)"
+                        class="w-20 px-1.5 py-0.5 rounded-md border border-slate-300 bg-white text-[10px] font-bold uppercase text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    </label>
                   </div>
                 </div>
 
@@ -3396,6 +3419,10 @@
         appData.teacherStreams[newName] = appData.teacherStreams[oldName];
         delete appData.teacherStreams[oldName];
       }
+      if (appData.teacherCodes && appData.teacherCodes[oldName]) {
+        appData.teacherCodes[newName] = appData.teacherCodes[oldName];
+        delete appData.teacherCodes[oldName];
+      }
       if (appData.gabung) {
         Object.keys(appData.gabung).forEach(k => {
           if (k.startsWith(oldName + '#')) { appData.gabung[newName + k.slice(oldName.length)] = true; delete appData.gabung[k]; }
@@ -3455,6 +3482,7 @@
         () => {
           appData.teachers = appData.teachers.filter(t => t !== teacherName);
           if (appData.teacherStreams) delete appData.teacherStreams[teacherName];
+          if (appData.teacherCodes) delete appData.teacherCodes[teacherName];
           if (appData.gabung) Object.keys(appData.gabung).forEach(k => { if (k.startsWith(teacherName + '#')) delete appData.gabung[k]; });
           if (typeof reliefDeleteTeacher === 'function') reliefDeleteTeacher(teacherName);
           ['RENDAH', 'SEDERHANA'].forEach(streamKey => {
