@@ -158,7 +158,7 @@
       b.set(ref, { name, ownerUid: u.uid, code, createdAt: now });
       b.set(db.doc(`schools/${ref.id}/members/${u.uid}`), {
         uid: u.uid, email: u.email, name: displayName(), role: 'pentadbir', status: 'active',
-        ppki: false, pembuatJadual: false, teacherName: '', joinedAt: now
+        ppki: false, pembuatJadual: false, guruRelief: false, teacherName: '', joinedAt: now
       });
       b.set(db.doc(`joinCodes/${code}`), { schoolId: ref.id, schoolName: name });
       b.set(db.doc(`users/${u.uid}`), { schoolId: ref.id, name: displayName(), email: u.email, updatedAt: now });
@@ -183,7 +183,7 @@
     const b = db.batch();
     b.set(db.doc(`schools/${schoolId}/members/${u.uid}`), {
       uid: u.uid, email: u.email, name: displayName(), role: 'guru', status: 'pending',
-      ppki: false, pembuatJadual: false, teacherName: '', schoolName: schoolName || '', joinedAt: now
+      ppki: false, pembuatJadual: false, guruRelief: false, teacherName: '', schoolName: schoolName || '', joinedAt: now
     });
     b.set(db.doc(`users/${u.uid}`), { schoolId, name: displayName(), email: u.email, updatedAt: now });
     await b.commit();

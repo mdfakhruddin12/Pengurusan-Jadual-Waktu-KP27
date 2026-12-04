@@ -1,8 +1,8 @@
 /* =============================================================================
  * AKAUN SEKOLAH: tab "Cuti" (semua ahli) & "Pasukan" (Pentadbir sahaja)
  * - Pentadbir (GPK Pendidikan Khas): luluskan ahli baharu, tanda guru PPKI,
- *   lantik Pembuat Jadual, pautkan akaun dengan nama dalam jadual, luluskan cuti.
- * - Guru PPKI: mohon cuti sendiri. Cuti yang diluluskan muncul dalam Relief Guru.
+ *   lantik Pembuat Jadual & Guru Relief (beberapa orang), pautkan akaun dengan nama dalam jadual.
+ * - Guru PPKI: isi borang cuti. Tiada kelulusan: cuti terus muncul dalam Relief Guru.
  * Hanya aktif dalam mod awan (window.KP daripada cloud-sync.js).
  * ============================================================================= */
 (function () {
@@ -19,12 +19,6 @@
   const inputCls = 'w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
   const optHtml = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
   const ic = n => `<i data-lucide="${n}" class="w-3.5 h-3.5"></i>`;
-  const STATUS = {
-    pending: ['bg-amber-50 text-amber-700 border-amber-200', 'Menunggu kelulusan'],
-    approved: ['bg-emerald-50 text-emerald-700 border-emerald-200', 'Diluluskan'],
-    rejected: ['bg-rose-50 text-rose-700 border-rose-200', 'Ditolak']
-  };
-  const statusTag = s => { const [c, l] = STATUS[s] || STATUS.pending; return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${c}">${l}</span>`; };
   const btn = (act, label, tone = 'plain', attrs = '') => {
     const cls = {
       plain: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50',
@@ -49,25 +43,24 @@
     const m = l.teacherUid && KP.members.find(x => x.uid === l.teacherUid);
     return (m && m.teacherName) || l.teacherName || '';
   }
-  /** Cuti diluluskan (any = juga yang menunggu kelulusan) dalam bentuk rekod ketidakhadiran relief. */
-  KP.absences = function (any) {
-    return KP.leaves.filter(l => (any ? l.status !== 'rejected' : l.status === 'approved')).map(l => ({
+  /** Semua cuti (kecuali rekod lama yang ditolak) dalam bentuk rekod ketidakhadiran relief. */
+  KP.absences = function () {
+    return KP.leaves.filter(l => l.status !== 'rejected').map(l => ({
       id: l.id, teacher: nameFor(l), date: l.date, dateTo: l.dateTo || null, from: l.from == null ? null : l.from,
       to: l.to == null ? null : l.to, reason: l.reason, note: l.note || '', status: l.status, requestedBy: l.requestedBy
     })).filter(a => a.teacher);
   };
-  /** Rekod cuti oleh Pentadbir (terus lulus) atau Pembuat Jadual (menunggu kelulusan). */
+  /** Rekod ketidakhadiran oleh Guru Relief / Pentadbir (terus berkuat kuasa). */
   KP.recordLeave = function (a) {
     const m = KP.members.find(x => x.status === 'active' && x.teacherName === a.teacher);
     return col('leave').add({
       teacherUid: m ? m.uid : '', teacherName: a.teacher, date: a.date, dateTo: a.dateTo || null,
       from: a.from, to: a.to, reason: a.reason, note: a.note || '',
-      status: KP.isAdmin ? 'approved' : 'pending', requestedBy: KP.user.uid, requestedByName: KP.member.name || KP.user.email,
-      createdAt: now(), ...(KP.isAdmin ? { decidedBy: KP.member.name || KP.user.email, decidedAt: now() } : {})
+      status: 'approved', requestedBy: KP.user.uid, requestedByName: KP.member.name || KP.user.email, createdAt: now()
     });
   };
   KP.deleteLeave = id => col('leave').doc(id).delete();
-  KP.canDeleteLeave = l => KP.isAdmin || (l.requestedBy === KP.user.uid && l.status === 'pending');
+  KP.canDeleteLeave = l => KP.canRelief || l.requestedBy === KP.user.uid || l.teacherUid === KP.user.uid;
   /** Tukar nama guru dalam direktori: kemas kini cuti & pautan ahli. */
   KP.renameTeacher = function (oldName, newName) {
     const b = db().batch();
@@ -81,7 +74,7 @@
   function leaveForm() {
     const m = KP.member;
     if (!m.teacherName) return `<div class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Akaun anda belum dipautkan kepada nama dalam jadual. Minta GPK Pendidikan Khas pautkan nama anda di tab <b>Pasukan</b>.</div>`;
-    if (!m.ppki && !KP.isAdmin) return `<div class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Hanya guru PPKI boleh memohon cuti di sini. Minta GPK Pendidikan Khas tandakan anda sebagai <b>Guru PPKI</b>.</div>`;
+    if (!m.ppki && !KP.isAdmin) return `<div class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Hanya guru PPKI boleh mengisi borang cuti di sini. Minta GPK Pendidikan Khas tandakan anda sebagai <b>Guru PPKI</b>.</div>`;
     const fromOpts = optHtml('', 'Sepanjang hari / dari awal', true) + H.timeOptions('from').map(x => optHtml(x, H.fmtMin(x))).join('');
     const toOpts = optHtml('', 'Hingga akhir hari', true) + H.timeOptions('to').map(x => optHtml(x, H.fmtMin(x))).join('');
     const lbl = (t, h, span = '') => `<label class="text-xs font-semibold text-slate-600 space-y-1 ${span}"><span>${t}</span>${h}</label>`;
@@ -93,33 +86,29 @@
       ${lbl('Dari masa', `<select name="from" class="${inputCls}">${fromOpts}</select>`)}
       ${lbl('Hingga masa', `<select name="to" class="${inputCls}">${toOpts}</select>`)}
       ${lbl('Catatan', `<input name="note" maxlength="300" placeholder="cth. Kursus di PPD, MC dari Klinik Kesihatan" class="${inputCls}">`, 'sm:col-span-2 lg:col-span-3')}
-      <div class="sm:col-span-2 lg:col-span-3"><button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer">${ic('send')} ${KP.isAdmin ? 'Rekod Cuti' : 'Hantar kepada GPK Pendidikan Khas'}</button></div>
+      <div class="sm:col-span-2 lg:col-span-3"><button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer">${ic('send')} Hantar</button></div>
     </form>`;
   }
-  function leaveRow(l, { decide = false } = {}) {
-    const canDecide = decide && KP.isAdmin && l.status === 'pending';
+  function leaveRow(l) {
     return `<tr class="border-b border-slate-100 align-top">
       <td class="py-2 pr-3"><div class="font-bold text-slate-800">${esc(nameFor(l) || l.teacherName)}</div>${l.note ? `<div class="text-xs text-slate-500">${esc(l.note)}</div>` : ''}</td>
       <td class="py-2 pr-3 text-slate-700">${leaveDates(l)}<div class="text-xs text-slate-500">${H.absWhen(l)}</div></td>
       <td class="py-2 pr-3"><span class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200">${esc(l.reason)}</span></td>
-      <td class="py-2 pr-3">${statusTag(l.status)}${l.decisionNote ? `<div class="text-xs text-slate-500 mt-1">${esc(l.decisionNote)}</div>` : ''}<div class="text-[11px] text-slate-400 mt-1">oleh ${esc(l.requestedByName || '')}</div></td>
-      <td class="py-2 text-right whitespace-nowrap">${canDecide ? btn('approve', ic('check') + ' Lulus', 'ok', `data-id="${l.id}"`) + ' ' + btn('reject', 'Tolak', 'danger', `data-id="${l.id}"`) : ''}
-        ${KP.canDeleteLeave(l) ? ' ' + btn('delLeave', ic('trash-2'), 'danger', `data-id="${l.id}" title="Padam"`) : ''}</td></tr>`;
+      <td class="py-2 pr-3 text-xs text-slate-500">${esc(l.requestedByName || '')}</td>
+      <td class="py-2 text-right whitespace-nowrap">${KP.canDeleteLeave(l) ? btn('delLeave', ic('trash-2'), 'danger', `data-id="${l.id}" title="Padam"`) : ''}</td></tr>`;
   }
-  const leaveTable = (list, opts) => list.length ? `<div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500 border-b"><th class="py-2 pr-3">Guru</th><th class="py-2 pr-3">Tarikh</th><th class="py-2 pr-3">Sebab</th><th class="py-2 pr-3">Status</th><th></th></tr></thead><tbody>${list.map(l => leaveRow(l, opts)).join('')}</tbody></table></div>` : null;
+  const leaveTable = list => list.length ? `<div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500 border-b"><th class="py-2 pr-3">Guru</th><th class="py-2 pr-3">Tarikh</th><th class="py-2 pr-3">Sebab</th><th class="py-2 pr-3">Direkod oleh</th><th></th></tr></thead><tbody>${list.map(leaveRow).join('')}</tbody></table></div>` : null;
   const byDateDesc = (a, b) => b.date.localeCompare(a.date);
 
   function cutiView() {
     const mine = KP.leaves.filter(l => l.teacherUid === KP.user.uid).sort(byDateDesc).slice(0, 50);
-    const pending = KP.leaves.filter(l => l.status === 'pending').sort((a, b) => a.date.localeCompare(b.date));
     const all = KP.leaves.slice().sort(byDateDesc).slice(0, 100);
     let html = `<section class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 text-white rounded-2xl shadow-card p-5">
-        <h2 class="font-display font-bold text-lg">Permohonan Cuti</h2>
-        <p class="text-xs text-slate-300 mt-1">${KP.isAdmin ? 'Luluskan permohonan cuti guru PPKI. Cuti yang diluluskan akan muncul dalam Relief Guru untuk Pembuat Jadual.' : 'Mohon cuti atau rekod ketidakhadiran. GPK Pendidikan Khas meluluskan sebelum relief diatur.'}</p></section>`;
-    if (KP.isAdmin) html += card(`${ic('inbox')} Menunggu Kelulusan <span class="text-xs text-slate-400">${pending.length}</span>`, leaveTable(pending, { decide: true }) || empty('Tiada permohonan menunggu kelulusan.'));
-    html += card(`${ic('calendar-plus')} ${KP.isAdmin ? 'Rekod Cuti Saya' : 'Permohonan Baharu'}`, leaveForm());
-    html += card(`${ic('history')} Permohonan Saya`, leaveTable(mine) || empty('Belum ada permohonan.'));
-    if (KP.canEdit) html += card(`${ic('list')} Semua Rekod Cuti`, leaveTable(all, { decide: true }) || empty('Belum ada rekod cuti.'));
+        <h2 class="font-display font-bold text-lg">Cuti</h2>
+        <p class="text-xs text-slate-300 mt-1">Isi borang cuti. Tiada kelulusan diperlukan: cuti terus direkod dalam Relief Guru supaya Guru Relief boleh mengatur guru ganti.</p></section>`;
+    html += card(`${ic('calendar-plus')} Borang Cuti`, leaveForm());
+    html += card(`${ic('history')} Cuti Saya`, leaveTable(mine) || empty('Belum ada rekod cuti.'));
+    if (KP.canRelief) html += card(`${ic('list')} Semua Rekod Cuti`, leaveTable(all) || empty('Belum ada rekod cuti.'));
     return html;
   }
 
@@ -151,19 +140,39 @@
         <td class="py-2.5 pr-3"><div class="font-bold text-slate-800">${esc(m.name)}${self ? ' <span class="text-[11px] text-slate-400">(anda)</span>' : ''}</div><div class="text-xs text-slate-500">${esc(m.email)}</div></td>
         <td class="py-2.5 pr-3"><select data-kchg="role" data-uid="${m.uid}" ${self ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs">${optHtml('guru', 'Guru', m.role === 'guru')}${optHtml('pentadbir', 'Pentadbir (GPK PK)', m.role === 'pentadbir')}</select></td>
         <td class="py-2.5 pr-3 text-center"><input type="checkbox" data-kchg="ppki" data-uid="${m.uid}" ${m.ppki ? 'checked' : ''} class="w-4 h-4"></td>
-        <td class="py-2.5 pr-3 text-center"><input type="checkbox" data-kchg="pembuatJadual" data-uid="${m.uid}" ${m.pembuatJadual ? 'checked' : ''} ${m.role === 'pentadbir' ? 'disabled title="Pentadbir sudah boleh mengubah jadual"' : ''} class="w-4 h-4"></td>
         <td class="py-2.5 pr-3"><select data-kchg="teacherName" data-uid="${m.uid}" class="w-full max-w-[220px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs">${nameOpts}</select></td>
         <td class="py-2.5 text-right">${self ? '' : btn('removeMember', ic('user-minus'), 'danger', `data-uid="${m.uid}" title="Buang daripada sekolah"`)}</td></tr>`;
     };
     html += card(`${ic('users')} Ahli Sekolah <span class="text-xs text-slate-400">${active.length}</span>`, `
-      <p class="text-xs text-slate-500 mb-3"><b>Guru PPKI</b> boleh memohon cuti. <b>Pembuat Jadual</b> boleh mengubah jadual dan mengurus relief. <b>Nama dalam jadual</b> memautkan akaun dengan nama guru dalam Direktori Guru (Langkah 2), supaya cuti yang diluluskan muncul dalam relief.</p>
-      <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500 border-b"><th class="py-2 pr-3">Ahli</th><th class="py-2 pr-3">Peranan</th><th class="py-2 pr-3 text-center">Guru PPKI</th><th class="py-2 pr-3 text-center">Pembuat Jadual</th><th class="py-2 pr-3">Nama dalam jadual</th><th></th></tr></thead>
+      <p class="text-xs text-slate-500 mb-3"><b>Guru PPKI</b> boleh mengisi borang cuti. <b>Nama dalam jadual</b> memautkan akaun dengan nama guru dalam Direktori Guru (Langkah 2), supaya cuti mereka muncul dalam Relief Guru.</p>
+      <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500 border-b"><th class="py-2 pr-3">Ahli</th><th class="py-2 pr-3">Peranan</th><th class="py-2 pr-3 text-center">Guru PPKI</th><th class="py-2 pr-3">Nama dalam jadual</th><th></th></tr></thead>
       <tbody>${active.map(row).join('')}</tbody></table></div>
       ${names.length ? '' : '<p class="text-xs text-amber-700 mt-3">Direktori Guru masih kosong. Tambah guru di Langkah 2 untuk memautkan nama.</p>'}`);
+    html += dutiesCard(active);
     html += card(`${ic('school')} Maklumat Sekolah`, `<form id="kpSchoolForm" class="flex flex-wrap gap-2 items-end">
         <label class="text-xs font-semibold text-slate-600 space-y-1 flex-1 min-w-[220px]"><span>Nama sekolah</span><input name="name" value="${esc(s.name || '')}" maxlength="120" required class="${inputCls}"></label>
         <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer">Simpan</button></form>`);
     return html;
+  }
+
+  /** Lantikan tugas: pilih beberapa guru sebagai Pembuat Jadual dan Guru Relief. */
+  function dutiesCard(active) {
+    const staff = active.filter(m => m.role !== 'pentadbir');
+    const picker = (key, title, desc, icon) => {
+      const chosen = staff.filter(m => m[key]);
+      const chips = staff.map(m => `<label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition ${m[key] ? 'bg-blue-50 border-blue-300 text-blue-800 font-semibold' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}">
+          <input type="checkbox" data-kchg="${key}" data-uid="${m.uid}" ${m[key] ? 'checked' : ''} class="w-4 h-4">
+          <span>${esc(m.name)}${m.teacherName && m.teacherName !== m.name ? ` <span class="text-slate-400 font-normal">(${esc(m.teacherName)})</span>` : ''}</span></label>`).join('');
+      return `<div class="rounded-xl border border-slate-200 p-4">
+        <div class="flex items-center gap-2"><span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">${ic(icon)}</span>
+          <div class="flex-1"><div class="font-bold text-slate-900 text-sm">${title} <span class="text-xs font-semibold text-slate-400">${chosen.length} dipilih</span></div><div class="text-xs text-slate-500">${desc}</div></div></div>
+        <div class="flex flex-wrap gap-2 mt-3">${chips || '<span class="text-xs text-slate-500">Belum ada guru aktif.</span>'}</div></div>`;
+    };
+    return card(`${ic('badge-check')} Lantikan Tugas`, `<p class="text-xs text-slate-500 mb-3">Tandakan seberapa ramai guru yang diperlukan. Pentadbir (GPK Pendidikan Khas) sudah mempunyai semua akses.</p>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        ${picker('pembuatJadual', 'Pembuat Jadual', 'Boleh mengubah jadual waktu (Langkah 1 &amp; 2).', 'calendar-cog')}
+        ${picker('guruRelief', 'Guru Relief', 'Boleh merekod ketidakhadiran dan mengagih guru ganti dalam Relief Guru.', 'user-check')}
+      </div>`);
   }
 
   /* ---------- lukis ---------- */
@@ -177,17 +186,6 @@
   /* ---------- tindakan ---------- */
   const member = uid => col('members').doc(uid);
   const ACT = {
-    approve: el => {
-      const l = KP.leaves.find(x => x.id === el.dataset.id); if (!l) return;
-      col('leave').doc(l.id).update({ status: 'approved', decidedBy: KP.member.name || KP.user.email, decidedAt: now(), decisionNote: '' })
-        .then(() => showToast('Cuti diluluskan. Relief boleh diagih untuk tarikh ini.', 'success'), toastErr);
-    },
-    reject: el => {
-      const l = KP.leaves.find(x => x.id === el.dataset.id); if (!l) return;
-      const note = prompt('Sebab ditolak (dipaparkan kepada guru):', ''); if (note === null) return;
-      col('leave').doc(l.id).update({ status: 'rejected', decidedBy: KP.member.name || KP.user.email, decidedAt: now(), decisionNote: note.trim() || 'Ditolak oleh GPK Pendidikan Khas.' })
-        .then(() => showToast('Permohonan ditolak.', 'info'), toastErr);
-    },
     delLeave: el => {
       const l = KP.leaves.find(x => x.id === el.dataset.id); if (!l) return;
       openConfirmModal('Padam Rekod Cuti?', `Rekod cuti ${nameFor(l) || l.teacherName} (${l.reason}, ${leaveDates(l)}) akan dipadam. Relief berkaitan juga akan dibuang.`,
@@ -232,8 +230,8 @@
     if (!el) return;
     const k = el.dataset.kchg, uid = el.dataset.uid;
     let patch;
-    if (k === 'role') patch = el.value === 'pentadbir' ? { role: 'pentadbir', pembuatJadual: false } : { role: 'guru' };
-    else if (k === 'ppki' || k === 'pembuatJadual') patch = { [k]: el.checked };
+    if (k === 'role') patch = el.value === 'pentadbir' ? { role: 'pentadbir', pembuatJadual: false, guruRelief: false } : { role: 'guru' };
+    else if (k === 'ppki' || k === 'pembuatJadual' || k === 'guruRelief') patch = { [k]: el.checked };
     else if (k === 'teacherName') patch = { teacherName: el.value };
     if (!patch) return;
     member(uid).update(patch).then(() => {
@@ -257,9 +255,8 @@
       col('leave').add({
         teacherUid: KP.user.uid, teacherName: KP.member.teacherName, date: f.date.value, dateTo: f.dateTo.value || null,
         from, to, reason: f.reason.value, note: f.note.value.trim(),
-        status: KP.isAdmin ? 'approved' : 'pending', requestedBy: KP.user.uid, requestedByName: KP.member.name || KP.user.email,
-        createdAt: now(), ...(KP.isAdmin ? { decidedBy: KP.member.name || KP.user.email, decidedAt: now() } : {})
-      }).then(() => { form.reset(); showToast(KP.isAdmin ? 'Cuti direkod.' : 'Permohonan dihantar kepada GPK Pendidikan Khas.', 'success'); }, toastErr);
+        status: 'approved', requestedBy: KP.user.uid, requestedByName: KP.member.name || KP.user.email, createdAt: now()
+      }).then(() => { form.reset(); showToast('Cuti direkod dan dihantar ke Relief Guru.', 'success'); }, toastErr);
     } else if (form.id === 'kpSchoolForm') {
       e.preventDefault();
       const name = form.elements.name.value.trim();
@@ -298,7 +295,6 @@
     if (!cuti) return;
     cuti.classList.toggle('hidden', !KP.member);
     pas.classList.toggle('hidden', !KP.isAdmin);
-    const pendingN = KP.isAdmin ? KP.leaves.filter(l => l.status === 'pending').length : 0;
     const joinN = KP.isAdmin ? KP.members.filter(m => m.status === 'pending').length : 0;
     const badge = (el, n) => {
       let s = el.querySelector('.kp-badge');
@@ -306,9 +302,9 @@
       if (!s) { s = document.createElement('span'); s.className = 'kp-badge min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center'; el.appendChild(s); }
       s.textContent = n;
     };
-    badge(cuti, pendingN); badge(pas, joinN);
-    // Bukan pentadbir lagi tetapi masih di tab Pasukan / bukan editor di tab Relief
-    if ((currentStep === 5 && !KP.isAdmin) || (currentStep === 3 && !KP.canEdit)) window.switchStep(KP.member ? 4 : 0);
+    badge(pas, joinN);
+    // Bukan pentadbir lagi tetapi masih di tab Pasukan / bukan Guru Relief di tab Relief
+    if ((currentStep === 5 && !KP.isAdmin) || (currentStep === 3 && !KP.canRelief)) window.switchStep(KP.member ? 4 : 0);
   }
 
   const prevSwitch = window.switchStep;

@@ -8,15 +8,17 @@ rules_version = '2';
 //   joinCodes/{KOD}                  -> { schoolId, schoolName }           (kod sertai sekolah)
 //   schools/{s}                      -> { name, ownerUid, code, createdAt }
 //   schools/{s}/members/{uid}        -> { uid, email, name, role: 'pentadbir'|'guru',
-//                                         status: 'active'|'pending', ppki, pembuatJadual, teacherName }
-//   schools/{s}/data/main            -> { data: JSON jadual, updatedAt, updatedBy }
-//   schools/{s}/leave/{id}           -> permohonan cuti { teacherUid, teacherName, date, dateTo, from, to,
-//                                         reason, note, status: 'pending'|'approved'|'rejected', requestedBy, ... }
+//                                         status: 'active'|'pending', ppki, pembuatJadual, guruRelief, teacherName }
+//   schools/{s}/data/main            -> { data: JSON jadual (tanpa relief), updatedAt, updatedBy }
+//   schools/{s}/data/relief          -> { data: JSON appData.relief, updatedAt, updatedBy }
+//   schools/{s}/leave/{id}           -> cuti { teacherUid, teacherName, date, dateTo, from, to,
+//                                         reason, note, status: 'approved', requestedBy, ... }
 //
-// Peranan:
-//   Pentadbir (GPK Pendidikan Khas): urus ahli, tanda guru PPKI, lantik Pembuat Jadual, lulus cuti, ubah jadual.
-//   Pembuat Jadual (guru dilantik):  ubah jadual & urus relief; rekod cuti guru (menunggu kelulusan).
-//   Guru:                            lihat jadual; guru PPKI boleh memohon cuti sendiri.
+// Peranan (Pembuat Jadual & Guru Relief boleh dilantik kepada beberapa orang):
+//   Pentadbir (GPK Pendidikan Khas): urus ahli, tanda guru PPKI, lantik Pembuat Jadual & Guru Relief, semua akses.
+//   Pembuat Jadual (guru dilantik):  ubah jadual.
+//   Guru Relief (guru dilantik):     rekod ketidakhadiran & agih relief.
+//   Guru:                            lihat jadual; guru PPKI isi borang cuti (terus masuk ke Relief Guru).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -28,6 +30,7 @@ service cloud.firestore {
     function isMember(s) { return verified() && exists(memberPath(s)) && me(s).status == 'active'; }
     function isAdmin(s) { return isMember(s) && me(s).role == 'pentadbir'; }
     function isEditor(s) { return isMember(s) && (me(s).role == 'pentadbir' || me(s).pembuatJadual == true); }
+    function isRelief(s) { return isMember(s) && (me(s).role == 'pentadbir' || me(s).get('guruRelief', false) == true); }
 
     match /users/{uid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
@@ -58,6 +61,7 @@ service cloud.firestore {
           && request.resource.data.email == request.auth.token.email
           && request.resource.data.ppki == false
           && request.resource.data.pembuatJadual == false
+          && request.resource.data.get('guruRelief', false) == false
           && (
             // Guru memohon untuk menyertai (menunggu kelulusan Pentadbir)
             (request.resource.data.role == 'guru' && request.resource.data.status == 'pending'
@@ -77,25 +81,22 @@ service cloud.firestore {
 
       match /data/{docId} {
         allow read: if isMember(s);
-        allow write: if isEditor(s);
+        // Jadual: Pentadbir & Pembuat Jadual. Relief: Pentadbir & Guru Relief.
+        allow write: if (docId == 'relief' && isRelief(s)) || (docId != 'relief' && isEditor(s));
       }
 
       match /leave/{id} {
-        allow read: if isEditor(s) || (isMember(s) && resource.data.teacherUid == request.auth.uid);
+        allow read: if isRelief(s) || isEditor(s) || (isMember(s) && resource.data.teacherUid == request.auth.uid);
+        // Tiada kelulusan: cuti terus direkod dan muncul dalam Relief Guru.
         allow create: if isMember(s) && request.resource.data.requestedBy == request.auth.uid
-          && (
-            // Guru PPKI memohon cuti sendiri, atau Pembuat Jadual merekod untuk guru lain
-            (request.resource.data.status == 'pending'
-              && ((request.resource.data.teacherUid == request.auth.uid && me(s).ppki == true)
-                  || (request.resource.data.teacherUid != request.auth.uid && isEditor(s))))
-            // Rekod Pentadbir terus diluluskan
-            || (request.resource.data.status == 'approved' && isAdmin(s))
-          );
-        // Pentadbir meluluskan / menolak. Pembuat Jadual hanya boleh mengemas kini nama guru (tukar nama).
-        allow update: if isAdmin(s)
+          && request.resource.data.status == 'approved'
+          && ((request.resource.data.teacherUid == request.auth.uid && (me(s).ppki == true || me(s).role == 'pentadbir'))
+              || isRelief(s));
+        // Guru Relief / Pentadbir mengurus rekod. Pembuat Jadual hanya boleh mengemas kini nama guru (tukar nama).
+        allow update: if isRelief(s)
           || (isEditor(s) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teacherName']));
-        allow delete: if isAdmin(s)
-          || (isMember(s) && resource.data.requestedBy == request.auth.uid && resource.data.status == 'pending');
+        allow delete: if isRelief(s)
+          || (isMember(s) && (resource.data.requestedBy == request.auth.uid || resource.data.teacherUid == request.auth.uid));
       }
     }
 

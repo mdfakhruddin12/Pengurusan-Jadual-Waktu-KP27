@@ -9,7 +9,7 @@
      absence: { id, teacher, date, dateTo, from, to, reason, note }   from/to = minit (null = sepanjang hari)
      record:  { id, key, date, absent, streamKey, cells[], ivs[], classes, subj, time,
                 reliefTeacher, merge: {gradeId, classId, name} | null }
-   Tiada aliran kelulusan cuti di sini: hanya akaun dalam senarai firestore.rules boleh mengubah data.
+   Mod awan: hanya Pentadbir & Guru Relief boleh mengubah relief (schools/{s}/data/relief).
    ============================================================================= */
 (function () {
   const REASONS = ['MC', 'Cuti Rehat', 'Cuti Kecemasan', 'Kursus / Bengkel', 'Urusan Rasmi', 'Mesyuarat', 'Cuti Bersalin', 'Lain-lain'];
@@ -65,8 +65,7 @@
 
   /* ---------- kehadiran ----------
      Mod awan (akaun sekolah): ketidakhadiran = cuti dalam Firestore (KP.absences).
-     Hanya cuti yang diluluskan GPK Pendidikan Khas mewujudkan keperluan relief;
-     cuti yang masih menunggu kelulusan tetap mengecualikan guru daripada senarai guru ganti.
+     Tiada kelulusan: setiap cuti yang diisi terus mewujudkan keperluan relief.
      Mod luar talian: appData.relief.absences (direkod terus). */
   const cloud = () => !!(window.KP && window.KP.mode === 'cloud' && window.KP.absences);
   const allAbsences = any => (cloud() ? window.KP.absences(any) : R().absences);
@@ -297,10 +296,6 @@
   const inputCls = 'w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
   const optHtml = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
 
-  const STATUS_TAG = {
-    pending: '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Menunggu kelulusan</span>',
-    approved: '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Diluluskan</span>'
-  };
   function attendanceCard(ctx) {
     const list = allAbsences(true).filter(a => inDate(a, ctx.date));
     const teachers = appData.teachers || [];
@@ -314,12 +309,11 @@
         <label class="text-xs font-semibold text-slate-600 space-y-1"><span>Dari masa</span><select name="from" class="${inputCls}">${fromOpts}</select></label>
         <label class="text-xs font-semibold text-slate-600 space-y-1"><span>Hingga masa</span><select name="to" class="${inputCls}">${toOpts}</select></label>
         <label class="text-xs font-semibold text-slate-600 space-y-1 sm:col-span-2 lg:col-span-3"><span>Catatan</span><input name="note" maxlength="300" placeholder="cth. Kursus di PPD, MC dari Klinik Kesihatan" class="${inputCls}"></label>
-        <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-3"><button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer">${ic('user-x')} ${cloud() && !window.KP.isAdmin ? 'Rekod &amp; hantar untuk kelulusan' : 'Rekod Ketidakhadiran'}</button>
-          ${cloud() && !window.KP.isAdmin ? '<span class="text-xs text-slate-500">Rekod anda dihantar kepada GPK Pendidikan Khas. Relief diagih selepas diluluskan.</span>' : ''}</div>
+        <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-3"><button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer">${ic('user-x')} Rekod Ketidakhadiran</button></div>
       </form>` : `<div class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">Belum ada guru dalam Direktori Guru. Tambah guru di Langkah 2 dahulu.</div>`;
     const rows = list.length ? `<div class="mt-5 overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500 border-b"><th class="py-2 pr-3">Guru</th><th class="py-2 pr-3">Sebab</th><th class="py-2 pr-3">Masa</th><th class="py-2 pr-3">Tarikh</th><th></th></tr></thead><tbody>
       ${list.map(a => `<tr class="border-b border-slate-100 align-top"><td class="py-2 pr-3 font-bold text-slate-800">${esc(a.teacher)}${a.note ? `<div class="text-xs font-normal text-slate-500">${esc(a.note)}</div>` : ''}</td>
-        <td class="py-2 pr-3"><span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">${esc(a.reason)}</span>${cloud() ? '<div class="mt-1">' + (STATUS_TAG[a.status] || '') + '</div>' : ''}</td>
+        <td class="py-2 pr-3"><span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">${esc(a.reason)}</span></td>
         <td class="py-2 pr-3 text-slate-600">${absWhen(a)}</td><td class="py-2 pr-3 text-slate-600">${absDates(a)}</td>
         <td class="py-2 text-right">${!cloud() || window.KP.canDeleteLeave(a) ? btn('delAbs', ic('trash-2') + ' Padam', 'danger', `data-id="${a.id}"`) : ''}</td></tr>`).join('')}
       </tbody></table></div>` : `<div class="mt-4">${empty(`Tiada guru tidak hadir pada ${fmtDate(ctx.date)}.`)}</div>`;
@@ -329,10 +323,7 @@
   function listTab(ctx) {
     if (!ctx.dayKey) return empty('Tarikh ini hujung minggu. Pilih hari Isnin hingga Jumaat.');
     const list = needs(ctx);
-    if (!absencesOn(ctx.date).length) {
-      const pend = allAbsences(true).filter(a => inDate(a, ctx.date) && a.status === 'pending').length;
-      return empty(pend ? `${pend} ketidakhadiran menunggu kelulusan GPK Pendidikan Khas. Relief diagih selepas diluluskan.` : 'Tiada ketidakhadiran yang diluluskan pada tarikh ini.');
-    }
+    if (!absencesOn(ctx.date).length) return empty('Tiada guru tidak hadir pada tarikh ini.');
     if (!list.length) return empty('Guru yang tidak hadir tiada kelas pada masa tersebut. Tiada relief diperlukan.');
     const rel = Object.fromEntries(recordsOn(ctx.date).map(r => [r.key, r]));
     const done = list.filter(n => rel[n.key]).length;
@@ -568,7 +559,7 @@
       if (cloud()) {
         window.KP.recordLeave(a).then(() => {
           window.renderReliefView();
-          showToast(window.KP.isAdmin ? `${a.teacher} direkod tidak hadir (${a.reason}).` : `${a.teacher}: dihantar kepada GPK Pendidikan Khas untuk kelulusan.`, 'success');
+          showToast(`${a.teacher} direkod tidak hadir (${a.reason}).`, 'success');
         }, e => showToast(e.code === 'permission-denied' ? 'Tiada kebenaran merekod ketidakhadiran.' : e.message, 'error'));
         return;
       }

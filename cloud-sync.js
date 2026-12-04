@@ -6,8 +6,10 @@
  * - Jika diisi: pengguna mesti log masuk di index.html. Data jadual setiap
  *   sekolah disimpan di schools/{id}/data/main dan dikongsi secara langsung
  *   antara ahli sekolah tersebut.
+ * - Data relief (appData.relief) disimpan berasingan di schools/{id}/data/relief.
  * - Peranan: Pentadbir (GPK Pendidikan Khas) & Pembuat Jadual boleh mengubah
- *   jadual; guru lain melihat sahaja (perubahan tempatan dipulihkan).
+ *   jadual; Pentadbir & Guru Relief mengurus relief; guru lain melihat sahaja
+ *   (perubahan tempatan dipulihkan).
  * - Pilihan aliran (Rendah / Sederhana) kekal peribadi bagi setiap pengguna.
  * - window.KP: keadaan akaun, ahli & cuti untuk akaun.js / relief.js.
  * ========================================================================= */
@@ -21,9 +23,14 @@
 
   let db = null;
   let docRef = null;
+  let reliefRef = null;
   let user = null;
   let unsubs = [];
-  let lastSyncedJson = null;   // salinan terakhir yang sama dengan awan
+  let lastSyncedJson = null;   // salinan jadual terakhir yang sama dengan awan (tanpa relief)
+  let lastRemoteRaw = null;    // rentetan mentah terakhir daripada data/main
+  let lastReliefJson = null;   // salinan relief terakhir yang sama dengan awan
+  let reliefReady = false;     // snapshot relief pertama diterima
+  let reliefExists = null;     // null = belum tahu
   let saveTimer = null;
   let ready = false;           // true selepas snapshot pertama diterima
   let reverting = false;
@@ -32,16 +39,18 @@
 
   const KP = window.KP = {
     mode: 'cloud', user: null, member: null, school: null, schoolId: null,
-    isAdmin: false, canEdit: false, members: [], leaves: [], leavesReady: false,
+    isAdmin: false, canEdit: false, canRelief: false, members: [], leaves: [], leavesReady: false,
     roleLabel: '', onChange(fn) { listeners.push(fn); }
   };
   const emit = () => listeners.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
   const esc = F.esc;
 
-  // Data untuk awan: tanpa pilihan aliran (peribadi setiap pengguna)
+  // Data jadual untuk awan: tanpa pilihan aliran (peribadi setiap pengguna) dan tanpa relief (dokumen sendiri)
   function cloudJson() {
-    return JSON.stringify(Object.assign({}, appData, { selectedStream: null }));
+    return JSON.stringify(Object.assign({}, appData, { selectedStream: null, relief: undefined }));
   }
+  const reliefJson = () => JSON.stringify(appData.relief || {});
+  const hasRelief = r => !!r && ((r.absences && r.absences.length) || (r.records && r.records.length) || r.settings);
 
   /* ---------- UI: skrin tunggu & status ---------- */
   function buildUi() {
@@ -98,20 +107,22 @@
   }
   function applyRoleUi() {
     document.body.classList.toggle('kp-readonly', !KP.canEdit);
+    document.body.classList.toggle('kp-norelief', !KP.canRelief);
     document.getElementById('cloudReadOnly').classList.toggle('hidden', KP.canEdit);
     if (window.lucide) lucide.createIcons({ root: document.getElementById('cloudReadOnly') });
     const style = document.getElementById('kpRoleStyle') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'kpRoleStyle' }));
-    // Sembunyikan butang yang mengubah data bagi guru yang hanya melihat
-    style.textContent = KP.canEdit ? '' : `
+    // Sembunyikan butang yang mengubah data bagi guru yang hanya melihat (kecuali dalam Relief & Cuti)
+    const NV = ':not(#viewRelief *):not(#viewAkaun *)';
+    style.textContent = (KP.canRelief ? '' : 'body.kp-norelief #tabStepRelief { display: none !important; }') + (KP.canEdit ? '' : `
       body.kp-readonly #btnOpenGenerateAI, body.kp-readonly #btnSaveAll, body.kp-readonly #btnResetDefaultData,
-      body.kp-readonly #btnClearCurrentClass, body.kp-readonly #btnImportBackupJSON, body.kp-readonly #tabStepRelief,
+      body.kp-readonly #btnClearCurrentClass, body.kp-readonly #btnImportBackupJSON,
       body.kp-readonly #btnOpenAddClass, body.kp-readonly #btnOpenAddSubject, body.kp-readonly #btnOpenAddTeacherModal,
       body.kp-readonly #btnLoadOfficialPreset, body.kp-readonly #btnSchoolInfo, body.kp-readonly #btnChangeSchoolLogo, body.kp-readonly #btnRemoveSchoolLogo { display: none !important; }
       body.kp-readonly #btnSchoolLogo { pointer-events: none; }
       body.kp-readonly #viewStep1 form, body.kp-readonly #viewStep2 aside,
-      body.kp-readonly [title^="Sunting"], body.kp-readonly [title^="Padam"], body.kp-readonly [title^="Gabung kelas ini"] { display: none !important; }
-      body.kp-readonly #viewStep1 select, body.kp-readonly #viewStep1 td[onclick], body.kp-readonly [title^="Klik untuk"],
-      body.kp-readonly [data-cell-key] { pointer-events: none !important; }`;
+      body.kp-readonly [title^="Sunting"]${NV}, body.kp-readonly [title^="Padam"]${NV}, body.kp-readonly [title^="Gabung kelas ini"]${NV} { display: none !important; }
+      body.kp-readonly #viewStep1 select, body.kp-readonly #viewStep1 td[onclick], body.kp-readonly [title^="Klik untuk"]${NV},
+      body.kp-readonly [data-cell-key] { pointer-events: none !important; }`);
   }
 
   /* ---------- Terima data daripada awan ---------- */
@@ -130,9 +141,17 @@
     const keepStream = appData.selectedStream;
     const data = JSON.parse(json);
     if (!data || !data.streams) return;
+    const legacyRelief = data.relief; // data lama: relief dahulu disimpan dalam data/main
+    delete data.relief;
+    const keepRelief = appData.relief;
     appData = data;
     appData.selectedStream = keepStream;
-    lastSyncedJson = json;
+    appData.relief = keepRelief;
+    if (reliefExists !== true && hasRelief(legacyRelief) && !hasRelief(keepRelief)) {
+      appData.relief = legacyRelief;
+      if (reliefReady && KP.canRelief) queueSave(); // pindahkan ke data/relief
+    }
+    lastSyncedJson = cloudJson();
     ensureTeachersArraySynced();
     if (activeClassId) {
       const gd = getGradeData(activeGradeId);
@@ -141,6 +160,12 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) { /* abaikan */ }
     reverting = true;
     try { redraw(); } finally { reverting = false; }
+  }
+  function applyRemoteRelief(json) {
+    try { appData.relief = JSON.parse(json) || {}; } catch (e) { return; }
+    lastReliefJson = reliefJson();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) { /* abaikan */ }
+    if (currentStep === 3) { reverting = true; try { redraw(); } finally { reverting = false; } }
   }
 
   function subscribeData() {
@@ -158,7 +183,8 @@
       const json = snap.get('data');
       const firstLoad = !ready;
       ready = true;
-      if (typeof json === 'string' && json !== lastSyncedJson) {
+      if (typeof json === 'string' && json !== lastRemoteRaw) {
+        lastRemoteRaw = json;
         applyRemote(json);
         if (!firstLoad) {
           const who = snap.get('updatedBy');
@@ -178,6 +204,22 @@
     }));
   }
 
+  function subscribeRelief() {
+    reliefReady = false; reliefExists = null; lastReliefJson = null;
+    unsubs.push(reliefRef.onSnapshot(snap => {
+      if (snap.metadata.hasPendingWrites) return;
+      reliefReady = true;
+      reliefExists = snap.exists;
+      if (!snap.exists) {
+        lastReliefJson = JSON.stringify({});
+        if (KP.canRelief && hasRelief(appData.relief)) queueSave(); // relief lama / tempatan -> awan
+        return;
+      }
+      const json = snap.get('data');
+      if (typeof json === 'string' && json !== lastReliefJson) applyRemoteRelief(json);
+    }, err => console.warn('relief:', err)));
+  }
+
   function subscribeTeam() {
     const sid = KP.schoolId;
     // Keahlian sendiri: peranan boleh berubah pada bila-bila masa
@@ -186,9 +228,9 @@
         showGate('Akses anda ke sekolah ini telah ditarik balik atau belum diluluskan.', { login: true });
         return;
       }
-      const before = KP.canEdit + '|' + KP.isAdmin;
+      const before = KP.canEdit + '|' + KP.isAdmin + '|' + KP.canRelief;
       setMember(snap.data());
-      if (before !== KP.canEdit + '|' + KP.isAdmin) { applyRoleUi(); restartLeaves(); redraw(); }
+      if (before !== KP.canEdit + '|' + KP.isAdmin + '|' + KP.canRelief) { applyRoleUi(); restartLeaves(); redraw(); }
       setStatus('ok', KP.canEdit ? 'Disegerakkan' : 'Disegerakkan (paparan)');
       emit();
     }));
@@ -203,7 +245,7 @@
     if (leaveUnsub) leaveUnsub();
     KP.leavesReady = false;
     const col = db.collection(`schools/${KP.schoolId}/leave`);
-    const q = KP.canEdit ? col : col.where('teacherUid', '==', user.uid);
+    const q = KP.canEdit || KP.canRelief ? col : col.where('teacherUid', '==', user.uid);
     leaveUnsub = q.onSnapshot(snap => {
       KP.leaves = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
       KP.leavesReady = true;
@@ -216,46 +258,58 @@
     KP.member = m;
     KP.isAdmin = m.role === 'pentadbir';
     KP.canEdit = KP.isAdmin || m.pembuatJadual === true;
-    KP.roleLabel = KP.isAdmin ? 'GPK Pendidikan Khas' : m.pembuatJadual ? 'Pembuat Jadual' : 'Guru';
+    KP.canRelief = KP.isAdmin || m.guruRelief === true;
+    const duties = [m.pembuatJadual && 'Pembuat Jadual', m.guruRelief && 'Guru Relief'].filter(Boolean);
+    KP.roleLabel = KP.isAdmin ? 'GPK Pendidikan Khas' : duties.length ? duties.join(' · ') : 'Guru';
   }
 
   /* ---------- Hantar data ke awan ---------- */
+  const mainDirty = () => ready && KP.canEdit && cloudJson() !== lastSyncedJson;
+  const reliefDirty = () => reliefReady && KP.canRelief && reliefJson() !== lastReliefJson;
+  function put(ref, json, onFail) {
+    return ref.set({ data: json, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: user.email })
+      .catch(err => { onFail(); console.warn('Firestore set:', err); throw err; });
+  }
   function writeNow() {
-    if (!docRef || !user || !ready || !KP.canEdit) return;
-    const json = cloudJson();
-    if (json === lastSyncedJson) { setStatus('ok', 'Disegerakkan'); return; }
-    if (json.length > 900000) {
-      setStatus('error', 'Data terlalu besar untuk disegerakkan');
-      showToast('Data melebihi had 1 MB awan. Cuba guna logo yang lebih kecil.', 'error');
-      return;
+    if (!docRef || !user) return;
+    const jobs = [];
+    if (mainDirty()) {
+      const json = cloudJson();
+      if (json.length > 900000) {
+        setStatus('error', 'Data terlalu besar untuk disegerakkan');
+        showToast('Data melebihi had 1 MB awan. Cuba guna logo yang lebih kecil.', 'error');
+        return;
+      }
+      lastSyncedJson = json;
+      jobs.push(put(docRef, json, () => { lastSyncedJson = null; })); // cuba lagi pada perubahan seterusnya
     }
-    lastSyncedJson = json;
+    if (reliefDirty()) {
+      const json = reliefJson();
+      lastReliefJson = json;
+      jobs.push(put(reliefRef, json, () => { lastReliefJson = null; }));
+    }
+    if (!jobs.length) { setStatus('ok', 'Disegerakkan'); return; }
     setStatus('saving', 'Menyimpan…');
-    docRef.set({
-      data: json,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      updatedBy: user.email
-    }).then(() => setStatus('ok', 'Disegerakkan'))
-      .catch(err => {
-        lastSyncedJson = null; // cuba lagi pada perubahan seterusnya
-        setStatus('error', err && err.code === 'permission-denied' ? 'Tiada kebenaran menyimpan' : 'Gagal menyimpan — cuba lagi');
-        console.warn('Firestore set:', err);
-      });
+    Promise.all(jobs).then(() => setStatus('ok', 'Disegerakkan'), err =>
+      setStatus('error', err && err.code === 'permission-denied' ? 'Tiada kebenaran menyimpan' : 'Gagal menyimpan — cuba lagi'));
   }
   function queueSave() {
-    if (!user || !ready || reverting) return;
-    if (cloudJson() === lastSyncedJson) return;
-    if (!KP.canEdit) {
-      // Guru paparan sahaja: pulihkan salinan awan (sekali, selepas lukisan semasa selesai)
+    if (!user || reverting) return;
+    // Perubahan relief tanpa kebenaran: pulihkan salinan awan secara senyap
+    if (reliefReady && !KP.canRelief && lastReliefJson && reliefJson() !== lastReliefJson) {
+      try { appData.relief = JSON.parse(lastReliefJson); } catch (e) { /* abaikan */ }
+    }
+    if (ready && !KP.canEdit && lastSyncedJson && cloudJson() !== lastSyncedJson) {
+      // Paparan sahaja: pulihkan salinan awan (sekali, selepas lukisan semasa selesai)
       clearTimeout(revertTimer);
       revertTimer = setTimeout(() => {
         if (lastSyncedJson && cloudJson() !== lastSyncedJson) {
-          showToast('Mod paparan sahaja — perubahan tidak disimpan.', 'warning');
+          showToast('Mod paparan sahaja — perubahan jadual tidak disimpan.', 'warning');
           applyRemote(lastSyncedJson);
         }
       }, 400);
-      return;
     }
+    if (!mainDirty() && !reliefDirty()) return;
     setStatus('saving', 'Menyimpan…');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(writeNow, 700);
@@ -264,7 +318,7 @@
   // Sambung ke fungsi simpan sedia ada: setiap simpanan tempatan juga dihantar ke awan
   const originalSave = window.saveAllToStorage;
   window.saveAllToStorage = function (silent) {
-    if (KP.member && !KP.canEdit) { queueSave(); return; } // jangan tulis localStorage bagi paparan sahaja
+    if (KP.member && !KP.canEdit && !KP.canRelief) { queueSave(); return; } // jangan tulis localStorage bagi paparan sahaja
     originalSave(silent);
     queueSave();
   };
@@ -306,17 +360,19 @@
         try { localStorage.removeItem(STORAGE_KEY); localStorage.setItem(CACHE_OWNER_KEY, owner); } catch (e) { /* abaikan */ }
         redraw();
       }
-      lastSyncedJson = null;
+      lastSyncedJson = null; lastRemoteRaw = null;
       docRef = db.doc(`schools/${KP.schoolId}/data/main`);
+      reliefRef = db.doc(`schools/${KP.schoolId}/data/relief`);
       applyRoleUi();
       subscribeTeam();
+      subscribeRelief();
       subscribeData();
       emit();
     });
   });
 
   window.addEventListener('beforeunload', e => {
-    if (saveTimer && user && ready && KP.canEdit && cloudJson() !== lastSyncedJson) {
+    if (saveTimer && user && (mainDirty() || reliefDirty())) {
       writeNow();
       e.preventDefault();
       e.returnValue = '';

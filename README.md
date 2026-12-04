@@ -11,7 +11,7 @@ permohonan cuti dan akaun sekolah. Sistem ini berasingan daripada TadbirHub.
 | `index.html` + `landing.js` | Halaman log masuk / daftar, daftar sekolah, sertai sekolah |
 | `jadual-kp2027-pk.html` | Aplikasi jadual |
 | `relief.js` | Tab Relief Guru (kehadiran & guru ganti) |
-| `akaun.js` | Tab Cuti (mohon / lulus cuti) & Pasukan (urus ahli) |
+| `akaun.js` | Tab Cuti (borang cuti) & Pasukan (urus ahli, lantikan tugas) |
 | `cloud-sync.js` | Data sekolah dalam Firestore, peranan, mod paparan sahaja |
 | `firebase-init.js` | Pemuat Firebase bersama |
 | `firebase-config.js` | Konfigurasi projek Firebase |
@@ -21,20 +21,21 @@ permohonan cuti dan akaun sekolah. Sistem ini berasingan daripada TadbirHub.
 
 | Peranan | Boleh |
 |---------|-------|
-| **Pentadbir (GPK Pendidikan Khas)** | Daftar sekolah, luluskan guru yang menyertai, tanda Guru PPKI, lantik Pembuat Jadual, pautkan akaun dengan nama dalam jadual, luluskan / tolak cuti, ubah jadual |
-| **Pembuat Jadual** (guru dilantik) | Ubah jadual, urus relief bagi cuti yang telah diluluskan, rekod ketidakhadiran guru (menunggu kelulusan GPK) |
-| **Guru** | Lihat jadual (paparan sahaja); Guru PPKI boleh memohon cuti |
+| **Pentadbir (GPK Pendidikan Khas)** | Daftar sekolah, luluskan guru yang menyertai, tanda Guru PPKI, lantik Pembuat Jadual & Guru Relief, pautkan akaun dengan nama dalam jadual, semua akses |
+| **Pembuat Jadual** (beberapa guru boleh dilantik) | Ubah jadual |
+| **Guru Relief** (beberapa guru boleh dilantik) | Rekod ketidakhadiran, agih guru ganti dalam **Relief Guru** |
+| **Guru** | Lihat jadual (paparan sahaja); Guru PPKI boleh mengisi borang cuti |
 
 Aliran: guru daftar akaun → masukkan **kod sekolah** daripada GPK → GPK luluskan di tab
-**Pasukan** dan pautkan nama guru dalam jadual → guru mohon cuti di tab **Cuti** →
-GPK luluskan → cuti muncul dalam **Relief Guru** untuk Pembuat Jadual.
+**Pasukan**, pautkan nama guru dalam jadual dan lantik tugas (**Lantikan Tugas**) → guru isi
+borang di tab **Cuti** → cuti terus muncul dalam **Relief Guru** (tiada kelulusan) → Guru Relief agih guru ganti.
 
 ## Mod data
 
 - **Tanpa Firebase** (`window.FIREBASE_CONFIG = null`): tiada akaun; data disimpan dalam
   pelayar sahaja. Gunakan *Eksport → Sandaran (JSON)* untuk memindahkan data.
-- **Dengan Firebase**: setiap sekolah mempunyai data sendiri (`schools/{id}/data/main`)
-  yang dikongsi secara langsung antara ahli sekolah tersebut.
+- **Dengan Firebase**: setiap sekolah mempunyai data sendiri (`schools/{id}/data/main` untuk jadual,
+  `schools/{id}/data/relief` untuk relief) yang dikongsi secara langsung antara ahli sekolah tersebut.
 
 ## Persediaan Firebase
 
