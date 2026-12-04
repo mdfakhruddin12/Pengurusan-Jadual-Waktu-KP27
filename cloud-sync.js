@@ -78,6 +78,7 @@
       <span id="cloudStatusMore" class="hidden items-center gap-2 min-w-0">
         <span id="cloudStatusText">Menyambung…</span>
         <span id="cloudStatusUser" class="hidden sm:inline text-slate-400 truncate"></span>
+        <a href="panduan.html" target="_blank" rel="noopener" class="font-bold text-slate-500 hover:text-blue-600 shrink-0">Panduan</a>
         <button id="cloudBtnSignOut" type="button" class="font-bold text-slate-500 hover:text-rose-600 cursor-pointer shrink-0">Log keluar</button></span>
       <button id="cloudBell" type="button" title="Notifikasi" class="relative flex items-center justify-center w-6 h-6 rounded-full hover:bg-slate-100 cursor-pointer shrink-0">
         <i data-lucide="bell" class="w-3.5 h-3.5 text-slate-600"></i>

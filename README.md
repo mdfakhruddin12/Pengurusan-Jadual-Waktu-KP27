@@ -9,6 +9,8 @@ permohonan cuti dan akaun sekolah. Sistem ini berasingan daripada TadbirHub.
 | Fail | Kegunaan |
 |------|----------|
 | `index.html` + `landing.js` | Halaman log masuk / daftar, daftar sekolah, sertai sekolah |
+| `panduan.html` | Panduan pengguna untuk guru (BM / EN, mod cerah / gelap) |
+| `slot-times.js` | Ubah masa setiap waktu (Masa Waktu) |
 | `jadual-kp2027-pk.html` | Aplikasi jadual |
 | `relief.js` | Tab Relief Guru (kehadiran & guru ganti) |
 | `akaun.js` | Tab Cuti (borang cuti) & Pasukan (urus ahli, lantikan tugas) |

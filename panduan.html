@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ms" data-lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panduan Pengguna · Jadual KP2027 Pendidikan Khas</title>
+  <script>
+    // Bahasa & mod paparan ditetapkan sebelum halaman dilukis (elak kelipan)
+    (function () {
+      var d = document.documentElement, lang = 'ms', theme = null;
+      try { lang = localStorage.getItem('kp2027_lang') || 'ms'; theme = localStorage.getItem('kp2027_theme'); } catch (e) {}
+      if (!theme) theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      d.setAttribute('data-lang', lang); d.lang = lang; d.setAttribute('data-theme', theme);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --text: #334155; --mut: #64748b; --line: #e2e8f0;
+      --soft: #f1f5f9; --pri: #2563eb; --pri-soft: #eff6ff; --pri-line: #bfdbfe;
+      --ok: #047857; --ok-soft: #ecfdf5; --ok-line: #a7f3d0; --warn: #b45309; --warn-soft: #fffbeb; --warn-line: #fde68a;
+      --vio: #6d28d9; --vio-soft: #f5f3ff; --vio-line: #ddd6fe; --shadow: 0 1px 2px rgba(15,23,42,.06), 0 4px 16px rgba(15,23,42,.05);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1220; --card: #111a2e; --ink: #f1f5f9; --text: #cbd5e1; --mut: #94a3b8; --line: #1f2b45;
+      --soft: #17223a; --pri: #60a5fa; --pri-soft: #13233f; --pri-line: #1e3a66;
+      --ok: #34d399; --ok-soft: #0f2a24; --ok-line: #134e3e; --warn: #fbbf24; --warn-soft: #2a2110; --warn-line: #4a3a12;
+      --vio: #a78bfa; --vio-soft: #1d1838; --vio-line: #352c63; --shadow: 0 1px 2px rgba(0,0,0,.4);
+    }
+    [data-lang="ms"] .en, [data-lang="en"] .ms { display: none !important; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 Inter, system-ui, sans-serif; transition: background .2s, color .2s; }
+    a { color: var(--pri); }
+    h1, h2, h3 { font-family: 'Plus Jakarta Sans', Inter, sans-serif; color: var(--ink); line-height: 1.25; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+    header.top .wrap { display: flex; align-items: center; gap: 12px; height: 62px; }
+    .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--pri); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+    .brand b { display: block; color: var(--ink); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; line-height: 1.1; }
+    .brand span { font-size: 12px; color: var(--mut); }
+    .sp { flex: 1; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+    .seg button { border: 0; background: none; color: var(--mut); font: 600 12px Inter, sans-serif; padding: 7px 10px; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--pri); color: #fff; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; text-decoration: none; }
+    .btn.pri { background: var(--pri); color: #fff; }
+    [data-theme="dark"] .btn.pri, [data-theme="dark"] .seg button[aria-pressed="true"] { color: #0b1220; }
+    .hero { padding: 44px 0 18px; }
+    .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--pri); background: var(--pri-soft); border: 1px solid var(--pri-line); padding: 3px 10px; border-radius: 99px; }
+    .hero h1 { font-size: clamp(28px, 4.4vw, 40px); margin: 14px 0 8px; }
+    .hero p { margin: 0; max-width: 680px; color: var(--mut); font-size: 16px; }
+    nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 8px; }
+    nav.toc a { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--line); padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+    nav.toc a:hover { border-color: var(--pri); color: var(--pri); }
+    section.blk { margin: 34px 0; scroll-margin-top: 80px; }
+    section.blk > h2 { font-size: 22px; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+    .num { width: 30px; height: 30px; border-radius: 9px; background: var(--pri-soft); color: var(--pri); border: 1px solid var(--pri-line); display: inline-grid; place-items: center; font-size: 14px; flex: none; }
+    .lead { color: var(--mut); margin: 0 0 14px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+    ol.steps > li { counter-increment: s; position: relative; padding: 0 0 16px 44px; }
+    ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--pri); color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+    [data-theme="dark"] ol.steps > li::before { color: #0b1220; }
+    ol.steps > li:not(:last-child)::after { content: ''; position: absolute; left: 13.5px; top: 30px; bottom: 2px; width: 1px; background: var(--line); }
+    ol.steps > li b.t { color: var(--ink); display: block; }
+    ul.dots { margin: 6px 0 0; padding-left: 18px; } ul.dots li { margin: 2px 0; }
+    .ui { display: inline-block; font-size: 12.5px; font-weight: 700; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 7px; white-space: nowrap; }
+    .note { border-radius: 12px; padding: 11px 14px; font-size: 14px; margin-top: 12px; border: 1px solid; }
+    .note.info { background: var(--pri-soft); border-color: var(--pri-line); }
+    .note.ok { background: var(--ok-soft); border-color: var(--ok-line); }
+    .note.warn { background: var(--warn-soft); border-color: var(--warn-line); }
+    .opt { border-radius: 12px; border: 1px solid var(--line); padding: 12px 14px; background: var(--soft); margin-top: 8px; }
+    .opt h4 { margin: 0 0 4px; color: var(--ink); font-size: 14px; }
+    .card h3 { margin: 0 0 4px; font-size: 17px; }
+    .card .sub { color: var(--mut); font-size: 13px; margin: 0 0 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); }
+    td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .tw { overflow-x: auto; }
+    .role { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; border: 1px solid; margin: 1px 2px 1px 0; white-space: nowrap; }
+    .r-pt { color: var(--vio); background: var(--vio-soft); border-color: var(--vio-line); }
+    .r-pj { color: var(--pri); background: var(--pri-soft); border-color: var(--pri-line); }
+    .r-gr { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-line); }
+    .r-g { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-line); }
+    .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .fl { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; position: relative; }
+    .fl .n { font-size: 11px; font-weight: 700; color: var(--pri); text-transform: uppercase; letter-spacing: .05em; }
+    .fl b { display: block; color: var(--ink); margin: 2px 0 4px; }
+    .fl p { margin: 0; font-size: 13px; color: var(--mut); }
+    .out { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .out .card { padding: 14px 16px; }
+    .out b { color: var(--ink); display: block; margin-bottom: 2px; }
+    .out p { margin: 0; font-size: 13.5px; color: var(--mut); }
+    details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 8px; }
+    summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+    details p { margin: 8px 0 0; }
+    footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 22px 0 40px; color: var(--mut); font-size: 13px; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn { white-space: nowrap; }
+    @media (max-width: 560px) { .brand span { display: none; } header.top .wrap { gap: 8px; } .seg button { padding: 7px 8px; } header.top .btn.pri { display: none; } }
+    @media print { header.top, nav.toc, footer { display: none; } body { background: #fff; } .card, .fl, details { box-shadow: none; } details { display: block; } details > *:not(summary) { display: block; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <div class="logo">KP</div>
+      <div class="brand"><b>Jadual KP2027</b><span class="ms">Panduan Pengguna</span><span class="en">User Guide</span></div>
+      <span class="sp"></span>
+      <div class="seg" role="group" aria-label="Bahasa / Language">
+        <button type="button" data-set-lang="ms">BM</button><button type="button" data-set-lang="en">EN</button>
+      </div>
+      <div class="seg" role="group" aria-label="Mod paparan / Display mode">
+        <button type="button" data-set-theme="light" title="Cerah / Light">☀</button><button type="button" data-set-theme="dark" title="Gelap / Dark">☾</button>
+      </div>
+      <a class="btn pri" href="index.html"><span class="ms">Log Masuk</span><span class="en">Log In</span></a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <span class="tag"><span class="ms">Panduan untuk guru</span><span class="en">Guide for teachers</span></span>
+      <h1><span class="ms">Cara menggunakan Jadual KP2027</span><span class="en">How to use Jadual KP2027</span></h1>
+      <p class="ms">Sistem jadual waktu, cuti dan relief guru Pendidikan Khas (Kefungsian Rendah &amp; Sederhana). Setiap sekolah mempunyai data sendiri yang dikongsi secara langsung antara ahli sekolah tersebut.</p>
+      <p class="en">A timetable, leave and relief system for Special Education teachers (Kefungsian Rendah &amp; Sederhana). Each school has its own data, shared live among that school's members.</p>
+      <nav class="toc">
+        <a href="#pentadbir"><span class="ms">Daftar sebagai Pentadbir</span><span class="en">Register as Pentadbir</span></a>
+        <a href="#guru"><span class="ms">Daftar sebagai Guru</span><span class="en">Register as Guru</span></a>
+        <a href="#peranan"><span class="ms">Peranan</span><span class="en">Roles</span></a>
+        <a href="#tab"><span class="ms">Fungsi setiap tab</span><span class="en">What each tab does</span></a>
+        <a href="#aliran"><span class="ms">Aliran cuti &amp; relief</span><span class="en">Leave &amp; relief flow</span></a>
+        <a href="#hasil"><span class="ms">Hasil</span><span class="en">Outputs</span></a>
+        <a href="#soalan"><span class="ms">Soalan lazim</span><span class="en">FAQ</span></a>
+      </nav>
+    </div>
+
+    <!-- 1. Pentadbir -->
+    <section class="blk" id="pentadbir">
+      <h2><span class="num">1</span><span class="ms">Daftar sebagai Pentadbir (GPK Pendidikan Khas)</span><span class="en">Register as Pentadbir (GPK Pendidikan Khas)</span></h2>
+      <p class="lead ms">Dibuat sekali sahaja bagi setiap sekolah. Akaun pertama yang mendaftarkan sekolah menjadi Pentadbir.</p>
+      <p class="lead en">Done once per school. The first account that registers the school becomes the Pentadbir.</p>
+      <div class="card">
+        <ol class="steps">
+          <li><b class="t ms">Buka halaman log masuk</b><b class="t en">Open the login page</b>
+            <span class="ms">Klik tab <span class="ui">Daftar</span>.</span><span class="en">Click the <span class="ui">Daftar</span> tab.</span></li>
+          <li><b class="t ms">Cipta akaun</b><b class="t en">Create an account</b>
+            <div class="opt"><h4 class="ms">Cara A: E-mel &amp; kata laluan</h4><h4 class="en">Option A: Email &amp; password</h4>
+              <span class="ms">Isi nama, e-mel dan kata laluan (sekurang-kurangnya 8 aksara). Buka e-mel pengesahan dan klik pautannya, kemudian kembali dan log masuk.</span>
+              <span class="en">Enter your name, email and a password (at least 8 characters). Open the verification email and click the link, then come back and log in.</span></div>
+            <div class="opt"><h4 class="ms">Cara B: Google</h4><h4 class="en">Option B: Google</h4>
+              <span class="ms">Klik <span class="ui">Teruskan dengan Google</span>. Tiada e-mel pengesahan diperlukan.</span>
+              <span class="en">Click <span class="ui">Teruskan dengan Google</span>. No verification email is needed.</span></div></li>
+          <li><b class="t ms">Daftar sekolah</b><b class="t en">Register the school</b>
+            <span class="ms">Di skrin <span class="ui">Hampir siap</span>, pilih <span class="ui">Daftar Sekolah</span> dan taip nama sekolah.</span>
+            <span class="en">On the <span class="ui">Hampir siap</span> screen, choose <span class="ui">Daftar Sekolah</span> and type the school name.</span></li>
+          <li><b class="t ms">Anda kini Pentadbir</b><b class="t en">You are now the Pentadbir</b>
+            <span class="ms">Sistem menjana <b>kod sekolah</b> 6 huruf (cth. <span class="ui">QT8F7L</span>) dan jadual terus dibuka.</span>
+            <span class="en">The system creates a 6-letter <b>school code</b> (e.g. <span class="ui">QT8F7L</span>) and the timetable opens.</span></li>
+          <li><b class="t ms">Bawa masuk guru</b><b class="t en">Bring teachers in</b>
+            <span class="ms">Di tab <span class="ui">Pasukan</span>, kongsi kod sekolah atau jemput guru melalui e-mel (<span class="ui">Jemput melalui E-mel</span>).</span>
+            <span class="en">In the <span class="ui">Pasukan</span> tab, share the school code or invite teachers by email (<span class="ui">Jemput melalui E-mel</span>).</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 2. Guru -->
+    <section class="blk" id="guru">
+      <h2><span class="num">2</span><span class="ms">Daftar sebagai Guru</span><span class="en">Register as Guru</span></h2>
+      <p class="lead ms">Cipta akaun seperti langkah 1–2 di atas (e-mel &amp; kata laluan, atau Google). Kemudian sertai sekolah dengan salah satu cara berikut.</p>
+      <p class="lead en">Create an account as in steps 1–2 above (email &amp; password, or Google). Then join your school in one of these ways.</p>
+      <div class="grid2">
+        <div class="card">
+          <h3 class="ms">Cara A: Kod sekolah</h3><h3 class="en">Option A: School code</h3>
+          <p class="sub ms">Minta kod 6 huruf daripada GPK Pendidikan Khas.</p><p class="sub en">Ask the GPK Pendidikan Khas for the 6-letter code.</p>
+          <ol class="steps">
+            <li><span class="ms">Di skrin <span class="ui">Hampir siap</span>, pilih <span class="ui">Sertai Sekolah</span>.</span><span class="en">On the <span class="ui">Hampir siap</span> screen, choose <span class="ui">Sertai Sekolah</span>.</span></li>
+            <li><span class="ms">Masukkan kod sekolah.</span><span class="en">Enter the school code.</span></li>
+            <li><span class="ms">Skrin “menunggu kelulusan” dipaparkan sehingga GPK meluluskan anda di <span class="ui">Pasukan</span>.</span><span class="en">A “waiting for approval” screen shows until the GPK approves you in <span class="ui">Pasukan</span>.</span></li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3 class="ms">Cara B: Jemputan e-mel</h3><h3 class="en">Option B: Email invite</h3>
+          <p class="sub ms">GPK memasukkan e-mel anda terlebih dahulu.</p><p class="sub en">The GPK enters your email first.</p>
+          <ol class="steps">
+            <li><span class="ms">Daftar atau log masuk dengan <b>e-mel yang dijemput</b>.</span><span class="en">Register or log in with the <b>invited email</b>.</span></li>
+            <li><span class="ms">Anda terus menjadi ahli sekolah. Tiada kod atau kelulusan diperlukan.</span><span class="en">You join the school straight away. No code or approval needed.</span></li>
+          </ol>
+        </div>
+      </div>
+      <div class="note info">
+        <b class="ms">Selepas menyertai, GPK akan:</b><b class="en">After you join, the GPK will:</b>
+        <ul class="dots">
+          <li class="ms">pautkan akaun anda dengan nama anda dalam jadual (<span class="ui">Nama dalam jadual</span>), supaya cuti dan relief anda tepat;</li>
+          <li class="en">link your account to your name in the timetable (<span class="ui">Nama dalam jadual</span>), so your leave and relief match;</li>
+          <li class="ms">tandakan <span class="ui">Guru PPKI</span> supaya anda boleh mengisi borang cuti;</li>
+          <li class="en">tick <span class="ui">Guru PPKI</span> so you can fill in the leave form;</li>
+          <li class="ms">lantik anda sebagai <span class="role r-pj">Pembuat Jadual</span> dan/atau <span class="role r-gr">Guru Relief</span> jika perlu.</li>
+          <li class="en">appoint you as <span class="role r-pj">Pembuat Jadual</span> and/or <span class="role r-gr">Guru Relief</span> if needed.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 3. Peranan -->
+    <section class="blk" id="peranan">
+      <h2><span class="num">3</span><span class="ms">Peranan</span><span class="en">Roles</span></h2>
+      <p class="lead ms">Pembuat Jadual dan Guru Relief boleh dilantik kepada beberapa orang guru.</p>
+      <p class="lead en">Several teachers can be appointed as Pembuat Jadual and Guru Relief.</p>
+      <div class="card tw">
+        <table>
+          <thead><tr><th class="ms">Peranan</th><th class="en">Role</th><th class="ms">Boleh</th><th class="en">Can</th></tr></thead>
+          <tbody>
+            <tr><td><span class="role r-pt">Pentadbir</span></td><td><span class="ms">Semua akses: urus ahli, jemput guru, tanda Guru PPKI, lantik tugas, pautkan nama, ubah jadual &amp; relief.</span><span class="en">Full access: manage members, invite teachers, tick Guru PPKI, appoint duties, link names, edit timetable &amp; relief.</span></td></tr>
+            <tr><td><span class="role r-pj">Pembuat Jadual</span></td><td><span class="ms">Ubah jadual waktu, guru, kelas, subjek dan <span class="ui">Masa Waktu</span>.</span><span class="en">Edit the timetable, teachers, classes, subjects and <span class="ui">Masa Waktu</span>.</span></td></tr>
+            <tr><td><span class="role r-gr">Guru Relief</span></td><td><span class="ms">Rekod ketidakhadiran, pilih guru ganti, cetak Slip Relief.</span><span class="en">Record absences, choose replacement teachers, print the Relief Slip.</span></td></tr>
+            <tr><td><span class="role r-g">Guru</span></td><td><span class="ms">Lihat jadual (paparan sahaja). Guru PPKI boleh mengisi borang cuti.</span><span class="en">View the timetable (view only). Guru PPKI can fill in the leave form.</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Tab -->
+    <section class="blk" id="tab">
+      <h2><span class="num">4</span><span class="ms">Fungsi setiap tab</span><span class="en">What each tab does</span></h2>
+      <div class="card tw">
+        <table>
+          <thead><tr><th>Tab</th><th class="ms">Siapa</th><th class="en">Who</th><th class="ms">Fungsi</th><th class="en">What it does</th></tr></thead>
+          <tbody>
+            <tr><td>1 Pilih Aliran</td><td><span class="ms">Semua</span><span class="en">Everyone</span></td><td><span class="ms">Pilih Kefungsian Rendah (KR) atau Sederhana (KS).</span><span class="en">Choose Kefungsian Rendah (KR) or Sederhana (KS).</span></td></tr>
+            <tr><td>2 Tetapan Guru &amp; Tingkatan</td><td><span class="role r-pt">Pentadbir</span><span class="role r-pj">Pembuat Jadual</span></td><td><span class="ms">Senarai guru (dengan <span class="ui">Kod Nama</span>), kelas, subjek dan agihan guru.</span><span class="en">Teacher list (with <span class="ui">Kod Nama</span>), classes, subjects and teacher assignments.</span></td></tr>
+            <tr><td>3 Susun Jadual</td><td><span class="role r-pt">Pentadbir</span><span class="role r-pj">Pembuat Jadual</span></td><td><span class="ms">Susun jadual setiap kelas, semakan pertindihan KR &amp; KS, <span class="ui">Masa Waktu</span> (masa sekolah sendiri), Generate AI.</span><span class="en">Build each class timetable, clash check across KR &amp; KS, <span class="ui">Masa Waktu</span> (your school's own times), Generate AI.</span></td></tr>
+            <tr><td>Relief Guru</td><td><span class="role r-pt">Pentadbir</span><span class="role r-gr">Guru Relief</span></td><td><span class="ms">Cuti muncul automatik. Tab <span class="ui">Guru Kosong</span>: pilih guru ganti dengan satu klik atau <span class="ui">Agih Automatik</span>. Slip Relief, mesej WhatsApp, statistik.</span><span class="en">Leave appears automatically. <span class="ui">Guru Kosong</span> tab: choose a replacement in one click or use <span class="ui">Agih Automatik</span>. Relief Slip, WhatsApp message, statistics.</span></td></tr>
+            <tr><td>Cuti</td><td><span class="ms">Semua ahli</span><span class="en">All members</span></td><td><span class="ms">Isi borang cuti (Guru PPKI). Tiada kelulusan: cuti terus masuk ke Relief Guru.</span><span class="en">Fill in the leave form (Guru PPKI). No approval: the leave goes straight into Relief Guru.</span></td></tr>
+            <tr><td>Pasukan</td><td><span class="role r-pt">Pentadbir</span></td><td><span class="ms">Lulus / jemput guru, pautkan nama, Guru PPKI, <span class="ui">Lantikan Tugas</span>, kod sekolah.</span><span class="en">Approve / invite teachers, link names, Guru PPKI, <span class="ui">Lantikan Tugas</span>, school code.</span></td></tr>
+            <tr><td>Eksport</td><td><span class="ms">Semua</span><span class="en">Everyone</span></td><td><span class="ms">PDF jadual, sandaran JSON, <span class="ui">Maklumat Sekolah</span>.</span><span class="en">Timetable PDFs, JSON backup, <span class="ui">Maklumat Sekolah</span>.</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note ok ms">🔔 Loceng di bawah kiri skrin memaparkan notifikasi: jadual dikemas kini, cuti baharu, tugas relief untuk anda, ahli baharu. Klik titik berwarna di sebelahnya untuk melihat status dan butang <span class="ui">Log keluar</span>.</div>
+      <div class="note ok en">🔔 The bell at the bottom left shows notifications: timetable updated, new leave, a relief duty for you, new members. Click the coloured dot next to it to see the status and the <span class="ui">Log keluar</span> button.</div>
+    </section>
+
+    <!-- 5. Aliran -->
+    <section class="blk" id="aliran">
+      <h2><span class="num">5</span><span class="ms">Aliran harian: cuti hingga relief</span><span class="en">Daily flow: leave to relief</span></h2>
+      <div class="flow">
+        <div class="fl"><div class="n ms">Langkah 1</div><div class="n en">Step 1</div><b class="ms">Isi borang cuti</b><b class="en">Fill in leave</b><p class="ms">Guru PPKI mengisi borang di tab <span class="ui">Cuti</span>.</p><p class="en">A Guru PPKI fills in the form in <span class="ui">Cuti</span>.</p></div>
+        <div class="fl"><div class="n ms">Langkah 2</div><div class="n en">Step 2</div><b class="ms">Muncul automatik</b><b class="en">Appears automatically</b><p class="ms">Waktu guru itu pada hari tersebut muncul dalam Relief Guru.</p><p class="en">That teacher's periods for the day appear in Relief Guru.</p></div>
+        <div class="fl"><div class="n ms">Langkah 3</div><div class="n en">Step 3</div><b class="ms">Pilih guru ganti</b><b class="en">Choose a replacement</b><p class="ms">Guru Relief klik <span class="ui">Kosong</span> di tab Guru Kosong.</p><p class="en">Guru Relief clicks <span class="ui">Kosong</span> in the Guru Kosong tab.</p></div>
+        <div class="fl"><div class="n ms">Langkah 4</div><div class="n en">Step 4</div><b class="ms">Cetak / hantar</b><b class="en">Print / send</b><p class="ms">Slip Relief (PDF) atau salin mesej WhatsApp.</p><p class="en">Relief Slip (PDF) or copy the WhatsApp message.</p></div>
+        <div class="fl"><div class="n ms">Langkah 5</div><div class="n en">Step 5</div><b class="ms">Guru ganti dimaklumkan</b><b class="en">Replacement notified</b><p class="ms">Guru ganti menerima notifikasi 🔔 semasa laman dibuka.</p><p class="en">The replacement teacher gets a 🔔 notification while the site is open.</p></div>
+      </div>
+    </section>
+
+    <!-- 6. Hasil -->
+    <section class="blk" id="hasil">
+      <h2><span class="num">6</span><span class="ms">Hasil daripada sistem</span><span class="en">What the system produces</span></h2>
+      <div class="out">
+        <div class="card"><b class="ms">PDF Jadual Kelas</b><b class="en">Class Timetable PDF</b><p class="ms">Setiap kelas, mengikut templat sekolah.</p><p class="en">For every class, following the school template.</p></div>
+        <div class="card"><b class="ms">PDF Jadual Guru &amp; Analisis</b><b class="en">Teacher Timetable &amp; Analysis PDF</b><p class="ms">Jadual setiap guru dan bilangan waktu seminggu bagi setiap subjek.</p><p class="en">Each teacher's timetable and periods per week per subject.</p></div>
+        <div class="card"><b class="ms">Slip Relief (PDF)</b><b class="en">Relief Slip (PDF)</b><p class="ms">Guru tidak hadir, waktu, guru ganti, nota dan ruang tandatangan.</p><p class="en">Absent teachers, periods, replacements, notes and signature lines.</p></div>
+        <div class="card"><b class="ms">Mesej WhatsApp</b><b class="en">WhatsApp message</b><p class="ms">Senarai relief harian sedia untuk disalin.</p><p class="en">The daily relief list, ready to copy.</p></div>
+        <div class="card"><b class="ms">Statistik relief</b><b class="en">Relief statistics</b><p class="ms">Jumlah relief setiap guru sebulan (CSV) supaya agihan adil.</p><p class="en">Relief count per teacher per month (CSV) to keep duties fair.</p></div>
+        <div class="card"><b class="ms">Sandaran JSON</b><b class="en">JSON backup</b><p class="ms">Salinan semua data; boleh dipindahkan ke sekolah lain.</p><p class="en">A copy of all data; can be moved to another school.</p></div>
+      </div>
+    </section>
+
+    <!-- 7. Soalan lazim -->
+    <section class="blk" id="soalan">
+      <h2><span class="num">7</span><span class="ms">Soalan lazim</span><span class="en">Frequently asked questions</span></h2>
+      <details><summary><span class="ms">Saya tidak menerima e-mel pengesahan.</span><span class="en">I didn't get the verification email.</span></summary>
+        <p class="ms">Semak folder Spam / Promosi. Anda juga boleh log masuk dengan Google, yang tidak memerlukan pengesahan e-mel.</p>
+        <p class="en">Check your Spam / Promotions folder. You can also log in with Google, which needs no email verification.</p></details>
+      <details><summary><span class="ms">Skrin “menunggu kelulusan” tidak hilang.</span><span class="en">The “waiting for approval” screen won't go away.</span></summary>
+        <p class="ms">GPK perlu meluluskan anda di tab <span class="ui">Pasukan</span>. Selepas diluluskan, muat semula halaman.</p>
+        <p class="en">The GPK must approve you in the <span class="ui">Pasukan</span> tab. After approval, reload the page.</p></details>
+      <details><summary><span class="ms">Saya tidak nampak butang untuk mengubah jadual.</span><span class="en">I can't see the buttons to edit the timetable.</span></summary>
+        <p class="ms">Akaun Guru adalah paparan sahaja. Hanya Pentadbir dan Pembuat Jadual boleh mengubah jadual.</p>
+        <p class="en">Guru accounts are view only. Only the Pentadbir and Pembuat Jadual can edit the timetable.</p></details>
+      <details><summary><span class="ms">Borang cuti tidak dipaparkan.</span><span class="en">The leave form doesn't show.</span></summary>
+        <p class="ms">Minta GPK pautkan akaun anda dengan nama dalam jadual dan tandakan anda sebagai <span class="ui">Guru PPKI</span> di tab <span class="ui">Pasukan</span>.</p>
+        <p class="en">Ask the GPK to link your account to your name in the timetable and tick you as <span class="ui">Guru PPKI</span> in the <span class="ui">Pasukan</span> tab.</p></details>
+      <details><summary><span class="ms">Bagaimana menyimpan PDF?</span><span class="en">How do I save a PDF?</span></summary>
+        <p class="ms">Klik <span class="ui">Cetak / Simpan PDF</span>, kemudian pilih <b>Simpan sebagai PDF</b> (Save as PDF) sebagai destinasi pencetak.</p>
+        <p class="en">Click <span class="ui">Cetak / Simpan PDF</span>, then choose <b>Save as PDF</b> as the printer destination.</p></details>
+      <details><summary><span class="ms">Adakah notifikasi dihantar ke telefon?</span><span class="en">Are notifications sent to my phone?</span></summary>
+        <p class="ms">Tidak. Notifikasi hanya dipaparkan semasa laman dibuka. Guru Relief boleh menghantar mesej WhatsApp daripada Relief Guru.</p>
+        <p class="en">No. Notifications only show while the site is open. Guru Relief can send the WhatsApp message from Relief Guru.</p></details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Jadual KP2027 Pendidikan Khas</span><span class="sp"></span>
+      <a href="index.html"><span class="ms">Ke halaman log masuk</span><span class="en">Go to the login page</span></a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var d = document.documentElement;
+      function sync() {
+        document.querySelectorAll('[data-set-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.setLang === d.getAttribute('data-lang'))); });
+        document.querySelectorAll('[data-set-theme]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.setTheme === d.getAttribute('data-theme'))); });
+        document.title = d.getAttribute('data-lang') === 'en' ? 'User Guide · Jadual KP2027 Special Education' : 'Panduan Pengguna · Jadual KP2027 Pendidikan Khas';
+      }
+      document.addEventListener('click', function (e) {
+        var l = e.target.closest('[data-set-lang]'), t = e.target.closest('[data-set-theme]');
+        try {
+          if (l) { d.setAttribute('data-lang', l.dataset.setLang); d.lang = l.dataset.setLang; localStorage.setItem('kp2027_lang', l.dataset.setLang); }
+          if (t) { d.setAttribute('data-theme', t.dataset.setTheme); localStorage.setItem('kp2027_theme', t.dataset.setTheme); }
+        } catch (err) {}
+        if (l || t) sync();
+      });
+      sync();
+    })();
+  </script>
+</body>
+</html>
