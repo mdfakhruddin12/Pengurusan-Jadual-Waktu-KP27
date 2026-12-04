@@ -106,7 +106,7 @@
       body.kp-readonly #btnOpenGenerateAI, body.kp-readonly #btnSaveAll, body.kp-readonly #btnResetDefaultData,
       body.kp-readonly #btnClearCurrentClass, body.kp-readonly #btnImportBackupJSON, body.kp-readonly #tabStepRelief,
       body.kp-readonly #btnOpenAddClass, body.kp-readonly #btnOpenAddSubject, body.kp-readonly #btnOpenAddTeacherModal,
-      body.kp-readonly #btnLoadOfficialPreset, body.kp-readonly #btnChangeSchoolLogo, body.kp-readonly #btnRemoveSchoolLogo { display: none !important; }
+      body.kp-readonly #btnLoadOfficialPreset, body.kp-readonly #btnSchoolInfo, body.kp-readonly #btnChangeSchoolLogo, body.kp-readonly #btnRemoveSchoolLogo { display: none !important; }
       body.kp-readonly #btnSchoolLogo { pointer-events: none; }
       body.kp-readonly #viewStep1 form, body.kp-readonly #viewStep2 aside,
       body.kp-readonly [title^="Sunting"], body.kp-readonly [title^="Padam"], body.kp-readonly [title^="Gabung kelas ini"] { display: none !important; }
